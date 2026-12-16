@@ -14,3 +14,22 @@
 *.jar binary
 *.aar binary
 *.ico binary
+
+# GitHub 首页：把纯开发工具配置折叠成一行 "N generated files"，让文件列表更精简。
+# linguist-generated 只影响网页展示与语言统计，不影响构建、不影响文件内容。
+.dependency-cruiser.js linguist-generated=true
+.eslintrc.js           linguist-generated=true
+.lintstagedrc.js       linguist-generated=true
+.prettierrc.js         linguist-generated=true
+.prettierignore        linguist-generated=true
+.watchmanconfig        linguist-generated=true
+babel.config.js        linguist-generated=true
+jest.config.js         linguist-generated=true
+metro.config.js        linguist-generated=true
+tsconfig.json          linguist-generated=true
+app.json               linguist-generated=true
+skills-lock.json       linguist-generated=true
+package-lock.json      linguist-generated=true
+Gemfile                linguist-generated=true
+AGENTS.md              linguist-generated=true
+CLAUDE.md              linguist-generated=true

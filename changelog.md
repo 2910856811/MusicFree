@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-16
+
+### 变更
+
+- 优化 GitHub 仓库首页：开发工具配置与 AI 指令文件在文件列表中折叠显示，新增目录结构说明
+
+### Changed
+
+- Tidy up the GitHub repository home: dev config and AI instruction files are collapsed in the file list, with a new repository layout section
+
 ## [1.0.2] - 2026-12-16
 
 ### 新增

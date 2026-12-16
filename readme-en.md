@@ -68,6 +68,21 @@ The screenshots below are from the original project, shown only as UI examples w
 </table>
 </div>
 
+## Repository layout
+
+You can ignore these folders if you only want to install the app; browse the source as needed.
+
+| Folder | Purpose |
+| --- | --- |
+| `src/` | App source code (pages, components, core logic) |
+| `android/` | Android native project |
+| `cpp/taglib-engine/` | Embedded music metadata parsing engine |
+| `ios/` | iOS native project (kept from upstream) |
+| `scripts/` | Build and packaging helper scripts |
+| `release/` | Version manifest file |
+
+The remaining root files are dev tooling config (ESLint, Prettier, TypeScript, etc.), collapsed in GitHub's file list and not needed to use the app.
+
 ## Build from source
 
 Requires Node.js 22 (≥ 22.22.1), JDK 17 and Android SDK (see `android/build.gradle`).

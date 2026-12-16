@@ -68,6 +68,21 @@
 </table>
 </div>
 
+## 目录结构
+
+只想下载安装的话，不必关心这些目录；源码可按需查看。
+
+| 目录 | 用途 |
+| --- | --- |
+| `src/` | 应用源码（页面、组件、核心逻辑） |
+| `android/` | Android 原生工程 |
+| `cpp/taglib-engine/` | 音乐元数据解析引擎（内嵌子模块） |
+| `ios/` | iOS 原生工程（原项目保留） |
+| `scripts/` | 构建与打包辅助脚本 |
+| `release/` | 版本清单文件 |
+
+根目录其余多为开发工具配置（ESLint、Prettier、TypeScript 等），在 GitHub 文件列表中已折叠，不影响使用。
+
 ## 从源码构建
 
 需要 Node.js 22（≥ 22.22.1）、JDK 17、Android SDK（版本见 `android/build.gradle`）。
