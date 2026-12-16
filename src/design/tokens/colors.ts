@@ -10,8 +10,8 @@ function alpha(hex: string, a: number): string {
 /**
  * 沉浸式正在播放页令牌：恒定深色处理，不随浅深主题翻转
  * 封面永远是深色模糊底，故文字恒浅、遮罩恒近黑
- * **强调色是例外**：它是「这个 app 的强调色」，用户改了主色就该跟着走
- * （见 resolveThemeColors 的派生；没覆盖主色时仍是内建这两档暖橙）
+ * **强调色跟随主色**：播放页与普通页面统一为蓝白色调
+ * （见 resolveThemeColors 的派生；没覆盖主色时是内建这两档蓝）
  */
 const coverImmersive = {
     coverText: palette.neutral0,
@@ -19,8 +19,8 @@ const coverImmersive = {
     coverBorder: alpha(palette.neutral0, 0.16),
     coverVeil: palette.coverVeilDark,
     coverScrim: alpha(palette.neutral1000, 0.66),
-    coverAccent: palette.brandOrange400,
-    coverAccentStrong: palette.brandOrange550,
+    coverAccent: palette.brandBlue400,
+    coverAccentStrong: palette.brandBlue550,
     onCoverAccentStrong: palette.neutral0,
 };
 
@@ -159,10 +159,10 @@ export const lightColors: Colors = {
     text: palette.neutral750,
     textSecondary: palette.neutral600,
     textDisabled: palette.neutral400,
-    primary: palette.brandOrange500,
+    primary: palette.brandBlue500,
     onPrimary: palette.neutral0,
-    primarySoft: alpha(palette.brandOrange500, 0.12),
-    onPrimarySoft: palette.brandOrange600,
+    primarySoft: alpha(palette.brandBlue500, 0.12),
+    onPrimarySoft: palette.brandBlue600,
     danger: palette.red,
     onDanger: palette.neutral0,
     success: palette.green,
@@ -188,10 +188,10 @@ export const darkColors: Colors = {
     text: palette.neutral50,
     textSecondary: palette.neutral400,
     textDisabled: palette.neutral600,
-    primary: palette.brandOrange400,
+    primary: palette.brandBlue400,
     onPrimary: palette.neutral900,
-    primarySoft: alpha(palette.brandOrange400, 0.16),
-    onPrimarySoft: palette.brandOrange400,
+    primarySoft: alpha(palette.brandBlue400, 0.16),
+    onPrimarySoft: palette.brandBlue400,
     danger: palette.redBright,
     onDanger: palette.neutral0,
     success: palette.greenBright,

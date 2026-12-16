@@ -268,8 +268,8 @@ describe('沉浸播放页的强调色跟随主色', () => {
         expect(same.coverAccentStrong).not.toBe(darkColors.coverAccentStrong);
         expect(same.onCoverAccentStrong).toBe('#ffffff');
         /*
-         * accent 会被抬成一个略浅的橙，不是逐字节等于内建——把这件事钉住而不是
-         * 让它以后变成「意外」：内建橙在控件那一带对底只有 4.37，过不了 4.5 那道门。
+         * accent 会被抬成一个略亮的蓝，不是逐字节等于内建——把这件事钉住而不是
+         * 让它以后变成「意外」：内建蓝在控件那一带对底过不了 4.5 那道门。
          * 换来的是「任意高度都不比内建糟」（见上一条），两者不可兼得
          */
         expect(same.coverAccent).not.toBe(darkColors.coverAccent);

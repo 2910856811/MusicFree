@@ -21,11 +21,12 @@ export const palette = {
     neutral950: '#101010',
     neutral1000: '#000000',
 
-    /* 品牌暖橙阶：数值越大越深（同中性阶约定）。浅色语境取 500，深色语境（深色主题 + 沉浸播放页）取更亮的 400 */
-    brandOrange400: '#ff6f3c',
-    brandOrange500: '#f2600a',
-    brandOrange550: '#e8590c',
-    brandOrange600: '#c2410c',
+    /* 品牌蓝阶：明亮系统蓝，亮度阶梯对齐原暖橙（保证沉浸页强调色的派生对比度不变量成立）。
+     * 数值越大越深（同中性阶约定）。浅色语境取 500，深色语境（深色主题 + 沉浸播放页）取更亮的 400 */
+    brandBlue400: '#3d9eff',
+    brandBlue500: '#3391f0',
+    brandBlue550: '#338ae1',
+    brandBlue600: '#026bd4',
 
     red: '#dc2626',
     redBright: '#ef4444',
