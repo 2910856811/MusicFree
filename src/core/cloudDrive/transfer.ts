@@ -13,11 +13,12 @@ import {
 } from '@dr.pogodin/react-native-fs';
 import CryptoJS from 'crypto-js';
 
-import { LOCAL_MEDIA_PLATFORM, localPathToUri } from '@/utils/media';
+import { LOCAL_MEDIA_PLATFORM, localPathToUri, toCloudMusicItem } from '@/utils/media';
 
-import { toCloudError } from './aliyunApi';
+import { toCloudError, USER_AGENT } from './aliyunApi';
 import { CloudDriveError } from './types';
 
+import type { RecordDownloadedFileInput } from '@/core/download';
 import type { MusicItem } from '@/types';
 
 /**
@@ -25,6 +26,21 @@ import type { MusicItem } from '@/types';
  * 使每片在整文件 base64 里恰好 4 字符对齐（无原生分片读取时的兜底路径依赖）
  */
 export const UPLOAD_PART_SIZE = 10_485_759;
+
+/** 云盘直链下载 / 播放时附带的来源头（对齐官方网页端） */
+export const CLOUD_PLAY_HEADERS: Record<string, string> = {
+    Referer: 'https://www.alipan.com/',
+};
+
+/**
+ * 下载直链的请求头：在来源头基础上补官方 UA。
+ * rn-fs 的原生下载器默认用 Java/1.x，部分 CDN 会对这类 UA 的直链限速；
+ * 对齐官方客户端 UA 可避免被降级到低速通道。
+ */
+export const CLOUD_DOWNLOAD_HEADERS: Record<string, string> = {
+    ...CLOUD_PLAY_HEADERS,
+    'User-Agent': USER_AGENT,
+};
 
 /** 路径末段里的非法字符换成下划线，避免写出目录之外 */
 export function sanitizeFileName(name: string): string {
@@ -359,6 +375,49 @@ export async function downloadFileFast(
     } finally {
         await cleanupParts(partPaths);
     }
+}
+
+/** 无损/高码率扩展名：云盘文件没有音质元数据，按扩展名粗判一档供下载记录展示 */
+const LOSSLESS_EXTENSIONS = new Set([
+    'flac',
+    'wav',
+    'ape',
+    'aiff',
+    'aif',
+    'dsf',
+    'dff',
+]);
+
+/** 文件名 → 小写扩展名（无点；无扩展名返回空串） */
+export function fileExtensionOf(fileName: string): string {
+    const dot = fileName.lastIndexOf('.');
+    return dot > 0 ? fileName.slice(dot + 1).toLowerCase() : '';
+}
+
+/** 云盘下载落盘后的音质档：云盘无音质元数据，按扩展名粗判 */
+export function inferCloudQuality(fileName: string): 'super' | 'standard' {
+    return LOSSLESS_EXTENSIONS.has(fileExtensionOf(fileName))
+        ? 'super'
+        : 'standard';
+}
+
+/** 云盘下载完成后的下载管理入账输入：云盘歌曲身份 + 落盘文件信息 */
+export function buildCloudDownloadRecord(
+    file: { readonly id: string; readonly name: string },
+    targetPath: string,
+    sizeBytes: number,
+    completedAt: number,
+): RecordDownloadedFileInput {
+    return {
+        item: toCloudMusicItem(file),
+        file: {
+            path: targetPath,
+            extension: fileExtensionOf(file.name),
+            sizeBytes,
+            completedAt,
+            resolvedQuality: inferCloudQuality(file.name),
+        },
+    };
 }
 
 /** 下载落盘后的本地条目：身份用本地库同一套算法（路径 MD5），下次扫描会重读 tag 校正元数据 */

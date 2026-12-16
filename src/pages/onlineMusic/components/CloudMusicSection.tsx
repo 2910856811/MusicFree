@@ -5,14 +5,12 @@
  */
 import { useNavigation } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, ScrollView, View } from 'react-native';
 
 import { showToast } from '@/components/overlay';
 import { Button } from '@/components/ui/Button';
-import { Checkbox } from '@/components/ui/Checkbox';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { ListItem } from '@/components/ui/ListItem';
 import { Loading } from '@/components/ui/Loading';
 import { Text } from '@/components/ui/Text';
 import { cloudDrive, toCloudError } from '@/core/cloudDrive';
@@ -22,11 +20,13 @@ import { player } from '@/core/player';
 import { borderWidth, layout, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
 import { fileStemOf, toCloudMusicItem } from '@/utils/media';
-import { formatFileSize } from '@/utils/number';
 import { useCloudDownloadGuard } from '@/widgets/hooks/useCloudDownloadGuard';
 
+import { useCloudDelete } from '../hooks/useCloudDelete';
 import { useCloudSongs } from '../hooks/useCloudSongs';
 import { buildLocalIndex, isCloudSongInLocal } from '../lib/cloudLibrary';
+
+import { CloudSongRow } from './CloudSongRow';
 
 import type { CloudFile } from '@/core/cloudDrive';
 
@@ -219,74 +219,42 @@ export function CloudMusicSection({ fullPage = false }: { fullPage?: boolean }) 
         startDownload(selectedMissing);
     }, [selectedMissing, startDownload, t]);
 
+    const clearSelection = useCallback(() => {
+        setSelectedIds(new Set());
+    }, []);
+
+    // 从云盘删除（移入回收站）：只动云盘文件，本地已下载的文件不受影响
+    const removeFromCloud = useCloudDelete({
+        refresh,
+        onDeleted: clearSelection,
+    });
+
     const renderRow = useCallback(
-        (entry: CloudSongEntry) => {
-            const { file, inLocal } = entry;
-            const title = fileStemOf(file.name);
-            const checked = selectedIds.has(file.id);
-            return (
-                <ListItem
-                    key={file.id}
-                    dense
-                    leading={
-                        selecting ? (
-                            <Checkbox checked={checked} />
-                        ) : (
-                            <Icon name="list-music" color="textSecondary" />
-                        )
-                    }
-                    title={
-                        <Text size="md" numberOfLines={1}>
-                            {title}
-                        </Text>
-                    }
-                    subtitle={
-                        <Text
-                            size="xs"
-                            color={inLocal ? 'success' : 'textSecondary'}
-                            numberOfLines={1}
-                        >
-                            {`${t(
-                                inLocal
-                                    ? 'home.cloudMusic.inLocal'
-                                    : 'home.cloudMusic.missing',
-                            )} · ${formatFileSize(file.size)}`}
-                        </Text>
-                    }
-                    trailing={
-                        !selecting && !inLocal ? (
-                            <IconButton
-                                icon="download"
-                                tone="textSecondary"
-                                edgeAlign="end"
-                                disabled={batch !== null}
-                                onPress={() => startDownload([file])}
-                                accessibilityLabel={t(
-                                    'home.cloudMusic.a11y.downloadSong',
-                                    { name: title },
-                                )}
-                            />
-                        ) : undefined
-                    }
-                    onPress={
-                        selecting
-                            ? () => toggleSong(file.id)
-                            : () => playSong(file)
-                    }
-                    accessibilityLabel={
-                        selecting
-                            ? t('home.cloudMusic.a11y.toggleSong', {
-                                  name: title,
-                              })
-                            : t('home.cloudMusic.a11y.playSong', {
-                                  name: title,
-                              })
-                    }
-                    accessibilityChecked={selecting ? checked : undefined}
-                />
-            );
-        },
-        [selecting, selectedIds, batch, startDownload, toggleSong, playSong, t],
+        (entry: CloudSongEntry) => (
+            <CloudSongRow
+                key={entry.file.id}
+                file={entry.file}
+                inLocal={entry.inLocal}
+                selecting={selecting}
+                checked={selectedIds.has(entry.file.id)}
+                busy={batch !== null}
+                onToggle={toggleSong}
+                onPlay={playSong}
+                onDownload={file => startDownload([file])}
+                onDelete={file => {
+                    removeFromCloud([file]).catch(() => {});
+                }}
+            />
+        ),
+        [
+            selecting,
+            selectedIds,
+            batch,
+            toggleSong,
+            playSong,
+            startDownload,
+            removeFromCloud,
+        ],
     );
 
     const wrapStyle = fullPage ? styles.pageWrap : styles.wrap;
@@ -335,9 +303,8 @@ export function CloudMusicSection({ fullPage = false }: { fullPage?: boolean }) 
         fullPage || expanded ? entries : entries.slice(0, PREVIEW_COUNT);
     const localCount = entries.length - missing.length;
 
-    return (
-        <View style={wrapStyle}>
-            <View style={cardStyle}>
+    const card = (
+        <View style={cardStyle}>
                 <View style={styles.headRow}>
                     <Icon name="cloud-download" color="primary" />
                     <Text size="lg" weight="bold" style={styles.flex}>
@@ -440,6 +407,29 @@ export function CloudMusicSection({ fullPage = false }: { fullPage?: boolean }) 
                                             count: selectedMissing.length,
                                         })}
                                     </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        tone="danger"
+                                        icon="trash-2"
+                                        disabled={selectedIds.size === 0}
+                                        onPress={() => {
+                                            const files = entries
+                                                .filter(entry =>
+                                                    selectedIds.has(
+                                                        entry.file.id,
+                                                    ),
+                                                )
+                                                .map(entry => entry.file);
+                                            removeFromCloud(files).catch(
+                                                () => {},
+                                            );
+                                        }}
+                                    >
+                                        {t('home.cloudMusic.deleteSelected', {
+                                            count: selectedIds.size,
+                                        })}
+                                    </Button>
                                 </>
                             ) : missing.length > 0 ? (
                                 <Button
@@ -480,7 +470,22 @@ export function CloudMusicSection({ fullPage = false }: { fullPage?: boolean }) 
                         ) : null}
                     </>
                 )}
-            </View>
+        </View>
+    );
+
+    // 独立页：列表可能很长（云盘歌曲上限 500 首），必须放进 ScrollView 才能滑动
+    return (
+        <View style={wrapStyle}>
+            {fullPage ? (
+                <ScrollView
+                    style={styles.pageScroll}
+                    contentContainerStyle={styles.pageScrollContent}
+                >
+                    {card}
+                </ScrollView>
+            ) : (
+                card
+            )}
         </View>
     );
 }
@@ -492,12 +497,19 @@ const styles = StyleSheet.create({
         alignSelf: 'center',
         paddingHorizontal: layout.screenGutter,
     },
-    /** 独立页：PaperPane 已负责限宽与留白，这里只铺满 */
+    /** 独立页：PaperPane 已负责限宽与留白，这里铺满并把剩余高度交给滚动容器 */
     pageWrap: {
+        flex: 1,
         width: '100%',
     },
-    pageCard: {
+    pageScroll: {
+        flex: 1,
+    },
+    pageScrollContent: {
         paddingBottom: space.lg,
+    },
+    pageCard: {
+        paddingBottom: space.sm,
     },
     card: {
         borderRadius: radius.lg,

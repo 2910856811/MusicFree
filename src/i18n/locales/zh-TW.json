@@ -675,6 +675,15 @@
             "downloadDone": { "other": "已下載 {count} 首到本機" },
             "downloadPartialDetail": "下載完成：成功 {ok} 首，失敗 {fail} 首（{detail}）",
             "downloadNoneMissing": "選中的歌曲本機都已有",
+            "deleteFromCloud": "從雲盤刪除",
+            "deleteSelected": "刪除選中（{count}）",
+            "deleteConfirmTitle": "從雲盤刪除？",
+            "deleteConfirmMessage": "「{name}」將移入雲盤回收站，本機已下載的檔案不受影響。",
+            "deleteConfirmMessageMany": {
+                "other": "選中的 {count} 首將移入雲盤回收站，本機已下載的檔案不受影響。"
+            },
+            "deleteDone": { "other": "已從雲盤刪除 {count} 首" },
+            "deletePartial": "刪除完成：成功 {ok} 首，失敗 {fail} 首",
             "expand": "展開全部（{count}）",
             "collapse": "收起",
             "a11y": {
@@ -682,6 +691,7 @@
                 "openCloudDrive": "開啟雲盤",
                 "playSong": "播放 {name}",
                 "downloadSong": "下載 {name} 到本機",
+                "deleteSong": "從雲盤刪除 {name}",
                 "toggleSong": "選擇 {name}"
             }
         },
@@ -1703,6 +1713,11 @@
         "downloadFailed": "下載失敗：{reason}",
         "downloadDone": "已下載到本機音樂庫",
         "downloadNeedsPermission": "需要「所有檔案存取」權限才能下載到 Music 資料夾，請在系統設定中授予後重試",
+        "delete": "刪除",
+        "deleteConfirmTitle": "從雲盤刪除？",
+        "deleteConfirmMessage": "「{name}」將移入雲盤回收站，本機已下載的檔案不受影響。",
+        "deleteDone": "已從雲盤刪除",
+        "deleteFailed": "刪除失敗：{reason}",
         "uploadDone": "已上傳到雲盤 MusicFree 資料夾",
         "uploadFailed": "上傳失敗：{reason}",
         "createFailed": "建立失敗：{reason}",
@@ -1729,7 +1744,8 @@
         "a11y": {
             "enterFolder": "進入資料夾 {name}",
             "playSong": "播放 {name}",
-            "downloadSong": "下載 {name} 到本機"
+            "downloadSong": "下載 {name} 到本機",
+            "deleteSong": "從雲盤刪除 {name}"
         }
     }
 }

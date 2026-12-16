@@ -198,6 +198,35 @@ export function CloudBrowser() {
         [guardDownload, t],
     );
 
+    const deleteSong = useCallback(
+        async (song: CloudFile) => {
+            const ok = await showConfirmDialog({
+                title: t('cloudDrive.deleteConfirmTitle'),
+                message: t('cloudDrive.deleteConfirmMessage', {
+                    name: fileStemOf(song.name),
+                }),
+                confirmText: t('cloudDrive.delete'),
+                danger: true,
+            }).catch(() => false);
+            if (!ok) {
+                return;
+            }
+            try {
+                await cloudDrive.removeFile(song.id);
+                showToast(t('cloudDrive.deleteDone'), { type: 'success' });
+                await loadFirst(parentId);
+            } catch (deleteError) {
+                showToast(
+                    t('cloudDrive.deleteFailed', {
+                        reason: toCloudError(deleteError).message,
+                    }),
+                    { type: 'error' },
+                );
+            }
+        },
+        [parentId, loadFirst, t],
+    );
+
     const uploadSong = useCallback(async () => {
         try {
             const picked = await pickFile({ types: ['audio/*'] });
@@ -324,18 +353,31 @@ export function CloudBrowser() {
                     }
                     onPress={() => playSong(file)}
                     trailing={
-                        <IconButton
-                            icon="download"
-                            tone="textSecondary"
-                            edgeAlign="end"
-                            onPress={() => {
-                                downloadSong(file).catch(() => {});
-                            }}
-                            accessibilityLabel={t(
-                                'cloudDrive.a11y.downloadSong',
-                                { name: title },
-                            )}
-                        />
+                        <View style={styles.rowActions}>
+                            <IconButton
+                                icon="download"
+                                tone="textSecondary"
+                                onPress={() => {
+                                    downloadSong(file).catch(() => {});
+                                }}
+                                accessibilityLabel={t(
+                                    'cloudDrive.a11y.downloadSong',
+                                    { name: title },
+                                )}
+                            />
+                            <IconButton
+                                icon="trash-2"
+                                tone="danger"
+                                edgeAlign="end"
+                                onPress={() => {
+                                    deleteSong(file).catch(() => {});
+                                }}
+                                accessibilityLabel={t(
+                                    'cloudDrive.a11y.deleteSong',
+                                    { name: title },
+                                )}
+                            />
+                        </View>
                     }
                     accessibilityLabel={t('cloudDrive.a11y.playSong', {
                         name: title,
@@ -343,7 +385,7 @@ export function CloudBrowser() {
                 />
             );
         },
-        [enterFolder, playSong, downloadSong, t],
+        [enterFolder, playSong, downloadSong, deleteSong, t],
     );
 
     const pathLabel =
@@ -457,5 +499,9 @@ const styles = StyleSheet.create({
     footer: {
         alignItems: 'center',
         paddingVertical: space.md,
+    },
+    rowActions: {
+        flexDirection: 'row',
+        alignItems: 'center',
     },
 });

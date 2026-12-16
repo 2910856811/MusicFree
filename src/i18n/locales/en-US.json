@@ -721,6 +721,19 @@
             },
             "downloadPartialDetail": "Finished: {ok} downloaded, {fail} failed ({detail})",
             "downloadNoneMissing": "Selected songs are already local",
+            "deleteFromCloud": "Delete from cloud drive",
+            "deleteSelected": "Delete selected ({count})",
+            "deleteConfirmTitle": "Delete from cloud drive?",
+            "deleteConfirmMessage": "\"{name}\" will be moved to the cloud drive recycle bin. Local downloads are not affected.",
+            "deleteConfirmMessageMany": {
+                "one": "The selected {count} song will be moved to the cloud drive recycle bin. Local downloads are not affected.",
+                "other": "The selected {count} songs will be moved to the cloud drive recycle bin. Local downloads are not affected."
+            },
+            "deleteDone": {
+                "one": "Removed {count} song from cloud drive",
+                "other": "Removed {count} songs from cloud drive"
+            },
+            "deletePartial": "Finished: {ok} deleted, {fail} failed",
             "expand": "Show all ({count})",
             "collapse": "Show less",
             "a11y": {
@@ -728,6 +741,7 @@
                 "openCloudDrive": "Open cloud drive",
                 "playSong": "Play {name}",
                 "downloadSong": "Download {name} to local",
+                "deleteSong": "Delete {name} from cloud drive",
                 "toggleSong": "Select {name}"
             }
         },
@@ -1847,6 +1861,11 @@
         "downloadFailed": "Download failed: {reason}",
         "downloadDone": "Downloaded to local library",
         "downloadNeedsPermission": "All-files access is required to download into the Music folder. Grant it in system settings and try again.",
+        "delete": "Delete",
+        "deleteConfirmTitle": "Delete from cloud drive?",
+        "deleteConfirmMessage": "\"{name}\" will be moved to the cloud drive recycle bin. Local downloads are not affected.",
+        "deleteDone": "Deleted from cloud drive",
+        "deleteFailed": "Delete failed: {reason}",
         "uploadDone": "Uploaded to the MusicFree folder on the cloud drive",
         "uploadFailed": "Upload failed: {reason}",
         "createFailed": "Failed to create: {reason}",
@@ -1873,7 +1892,8 @@
         "a11y": {
             "enterFolder": "Open folder {name}",
             "playSong": "Play {name}",
-            "downloadSong": "Download {name} to device"
+            "downloadSong": "Download {name} to device",
+            "deleteSong": "Delete {name} from cloud drive"
         }
     }
 }

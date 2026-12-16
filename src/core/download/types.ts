@@ -8,7 +8,10 @@
  * 本文件只放**跨越两侧**的东西：`DownloadRecord` 把「在途」与「已完成」合成用户眼里的
  * 同一个下载态，`IDownload` 是两侧对外的统一入口
  */
-import type { DownloadedEntry } from './downloaded/types';
+import type {
+    DownloadedEntry,
+    RecordDownloadedFileInput,
+} from './downloaded/types';
 import type {
     ActiveDownloadRecord,
     ActiveDownloadState,
@@ -172,6 +175,13 @@ export interface IDownload {
     getDownloaded(ref: MediaRef): DownloadedEntry | undefined;
     /** 移除下载记录：只从下载库删掉这一条，**不动磁盘文件、不动本地库、不动播放锚点**；返回是否确实删掉 */
     forgetDownload(ref: MediaRef): boolean;
+
+    /**
+     * 外部下载通道（云盘直链下载）完成后的入账口：
+     * 落进已下载库并写离线锚点，让下载页「已完成」与「这首歌下过没」同样看得见；
+     * 本地音乐库由调用方自行并入（云盘下载走 localMusic.addFile）。返回是否入账成功
+     */
+    recordDownloaded(input: RecordDownloadedFileInput): boolean;
 
     /*
      * 没有「删除已下载文件」：磁盘上的文件归 `localMusic`，UI 一律走它的 `deleteFiles`。

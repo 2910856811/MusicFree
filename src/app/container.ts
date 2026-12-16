@@ -134,6 +134,8 @@ export function assembleContainer(): void {
         config,
         localMusic,
         getDownloadDir: () => download.getDownloadDir(),
+        // 云盘下载完成后记入下载模块的已下载库（下载管理可见 + 离线锚点）
+        recordDownloaded: input => download.recordDownloaded(input),
     });
     provideCloudDrive(cloudDrive);
     // 内建云盘插件经此解析播放直链（core 模块之间不直接互相 import）

@@ -45,7 +45,10 @@ import { KeyedLock } from './transfer/keyedLock';
 import { DownloadRegistry } from './transfer/registry';
 import { Scheduler } from './transfer/scheduler';
 
-import type { DownloadedEntry } from './downloaded/types';
+import type {
+    DownloadedEntry,
+    RecordDownloadedFileInput,
+} from './downloaded/types';
 import type { TransferIdentity } from './transfer/types';
 import type {
     DownloadDeps,
@@ -54,10 +57,12 @@ import type {
     SetDownloadDirResult,
 } from './types';
 import type { IConfig } from '@/core/config';
+import type { ILocalMusic } from '@/core/localMusic';
 import type { DeepReadonly, MediaRef, MusicItem } from '@/types';
 
 export class Download implements IDownload {
     readonly #config: IConfig;
+    readonly #localMusic: ILocalMusic;
     readonly #downloaded: DownloadedLibrary;
     readonly #registry = new DownloadRegistry();
     /**
@@ -85,6 +90,7 @@ export class Download implements IDownload {
 
     constructor(deps: DownloadDeps) {
         this.#config = deps.config;
+        this.#localMusic = deps.localMusic;
         this.#downloaded = new DownloadedLibrary({
             mediaMeta: deps.mediaMeta,
         });
@@ -340,6 +346,24 @@ export class Download implements IDownload {
     }
 
     /**
+     * 外部下载通道（云盘直链下载）完成后的入账：
+     * 与内部下载完成共用同一份已下载库与离线锚点逻辑
+     */
+    recordDownloaded(input: RecordDownloadedFileInput): boolean {
+        const saved = this.#downloaded.recordFile(input);
+        if (saved === null) {
+            return false;
+        }
+        if (saved.supersededPath !== undefined) {
+            // 同一首云盘歌重新下载顶掉的旧文件：走 localMusic 一并摘掉本地库记录与锚点
+            this.#localMusic
+                .deleteFilesAt([saved.supersededPath])
+                .catch(() => undefined);
+        }
+        return true;
+    }
+
+    /**
      * 把「有 transfer 却没记 destDir」的旧记录钉在 `dir` 上；全部落库成功才返回 true
      * 只在换目录前调用一次；此后 `#transferDirOf` 的回落分支对在途任务不再生效
      */
@@ -511,7 +535,7 @@ export type {
 
 // 已下载库只导出 `DownloadedEntry`：入账契约那几个类型是模块内部的，
 // 开在这里会让外部拿到一个无从产生的结果类型
-export type { DownloadedEntry } from './downloaded/types';
+export type { DownloadedEntry, RecordDownloadedFileInput } from './downloaded/types';
 
 export type {
     ActiveDownloadFilter,

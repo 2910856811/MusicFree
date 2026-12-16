@@ -6,6 +6,28 @@
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-16
+
+### 修复
+
+- 修复在线音乐页歌曲较多时无法上下滑动的问题
+- 修复从云盘下载的歌曲不会出现在下载管理「已完成」列表的问题，同时支持离线播放
+
+### 新增
+
+- 在线音乐页支持从云盘删除歌曲（单首删除与多选批量删除）
+- 云盘浏览页支持删除歌曲（移入云盘回收站）
+
+### Fixed
+
+- Fix the online music page not scrolling when there are many cloud songs
+- Fix cloud downloads not appearing in the Downloads "Completed" list; they can now be played offline too
+
+### Added
+
+- Support deleting songs from the cloud drive on the online music page (single and multi-select)
+- Support deleting songs on the cloud drive browser page (moved to the cloud recycle bin)
+
 ## [1.0.7] - 2026-12-16
 
 ### 新增

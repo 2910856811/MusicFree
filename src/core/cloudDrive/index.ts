@@ -26,12 +26,14 @@ import {
     aliyunRecycleFile,
     aliyunRequestQrCode,
     toCloudError,
-    USER_AGENT,
 } from './aliyunApi';
 import { readSliceBase64 } from './chunkReader';
 import { patchCloudTask, putCloudTask } from './store';
 import {
+    buildCloudDownloadRecord,
     buildLocalItem,
+    CLOUD_DOWNLOAD_HEADERS,
+    CLOUD_PLAY_HEADERS,
     downloadFileFast,
     putFileToUrl,
     sanitizeFileName,
@@ -56,6 +58,7 @@ import type {
     ICloudDrive,
 } from './types';
 import type { IConfig } from '@/core/config';
+import type { RecordDownloadedFileInput } from '@/core/download';
 import type { ILocalMusic } from '@/core/localMusic';
 
 /** access_token 到期前多久就提前续期（毫秒）：留足余量，避免请求发出时刚好过期 */
@@ -67,21 +70,6 @@ const PLAY_URL_TTL_SEC = 300;
 /** 下载进度回调节流（毫秒） */
 const DOWNLOAD_PROGRESS_INTERVAL_MS = 300;
 
-/** 云盘直链下载 / 播放时附带的来源头（对齐官方网页端） */
-const PLAY_HEADERS: Record<string, string> = {
-    Referer: 'https://www.alipan.com/',
-};
-
-/**
- * 下载直链的请求头：在来源头基础上补官方 UA。
- * rn-fs 的原生下载器默认用 Java/1.x，部分 CDN 会对这类 UA 的直链限速；
- * 对齐官方客户端 UA 可避免被降级到低速通道。
- */
-const DOWNLOAD_HEADERS: Record<string, string> = {
-    ...PLAY_HEADERS,
-    'User-Agent': USER_AGENT,
-};
-
 /** 上传固定目录名：云盘根目录下自动维护的文件夹 */
 const UPLOAD_FOLDER_NAME = 'MusicFree';
 const ROOT_FOLDER_ID = 'root';
@@ -91,12 +79,18 @@ export interface CloudDriveDeps {
     localMusic: ILocalMusic;
     /** 当前有效下载目录（惰性取，避免装配顺序耦合） */
     getDownloadDir: () => string;
+    /**
+     * 云盘下载完成后的入账口（app/container 注入 download.recordDownloaded）：
+     * 落进已下载库并写离线锚点，下载管理「已完成」可见、云盘歌曲可离线播放
+     */
+    recordDownloaded?: (input: RecordDownloadedFileInput) => boolean;
 }
 
 export class CloudDrive implements ICloudDrive {
     readonly #config: IConfig;
     readonly #localMusic: ILocalMusic;
     readonly #getDownloadDir: () => string;
+    readonly #recordDownloaded?: (input: RecordDownloadedFileInput) => boolean;
     /** 续期去重：多个请求同时发现令牌过期时只发一次 refresh */
     #refreshing: Promise<AliyunTokens> | null = null;
     /** 上传固定目录 id 缓存（按登录态有效，logout 清空） */
@@ -108,6 +102,7 @@ export class CloudDrive implements ICloudDrive {
         this.#config = deps.config;
         this.#localMusic = deps.localMusic;
         this.#getDownloadDir = deps.getDownloadDir;
+        this.#recordDownloaded = deps.recordDownloaded;
     }
 
     // —— 账号 ——
@@ -194,7 +189,11 @@ export class CloudDrive implements ICloudDrive {
         const url = await this.#withToken(session =>
             aliyunGetDownloadUrl(session, driveId, fileId),
         );
-        return { url, maxAge: PLAY_URL_TTL_SEC, headers: PLAY_HEADERS };
+        return {
+            url,
+            maxAge: PLAY_URL_TTL_SEC,
+            headers: CLOUD_PLAY_HEADERS,
+        };
     }
 
     async createFolder(parentId: string, name: string): Promise<void> {
@@ -391,7 +390,7 @@ export class CloudDrive implements ICloudDrive {
                 url,
                 targetPath,
                 totalSize: file.size,
-                headers: DOWNLOAD_HEADERS,
+                headers: CLOUD_DOWNLOAD_HEADERS,
                 progressIntervalMs: DOWNLOAD_PROGRESS_INTERVAL_MS,
                 onProgress: res => {
                     patchCloudTask(taskId, {
@@ -403,12 +402,23 @@ export class CloudDrive implements ICloudDrive {
                     });
                 },
             });
+            const completedAt = Date.now();
             this.#localMusic.addFile({
                 item: buildLocalItem(targetPath, file.name),
                 path: targetPath,
                 sizeBytes,
-                addedAt: Date.now(),
+                addedAt: completedAt,
             });
+            // 同时记入下载模块的已下载库：下载管理「已完成」能看到这次云盘下载，
+            // 云盘歌曲也获得离线锚点（sourceResolver 优先用本地文件）
+            this.#recordDownloaded?.(
+                buildCloudDownloadRecord(
+                    file,
+                    targetPath,
+                    sizeBytes,
+                    completedAt,
+                ),
+            );
             patchCloudTask(taskId, {
                 state: 'done',
                 transferred: sizeBytes,

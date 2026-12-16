@@ -11,7 +11,7 @@ import {
 import CryptoJS from 'crypto-js';
 
 import { atomStore } from '@/utils/atomStore';
-import { LOCAL_MEDIA_PLATFORM } from '@/utils/media';
+import { CLOUD_MEDIA_PLATFORM, LOCAL_MEDIA_PLATFORM } from '@/utils/media';
 
 import {
     aliyunCompleteUpload,
@@ -138,12 +138,14 @@ const DOWNLOAD_DIR = '/downloads';
 function createDrive(initial: Record<string, unknown> = LOGGED_IN) {
     const config = createFakeConfig(initial);
     const { addFile, localMusic } = createFakeLocalMusic();
+    const recordDownloaded = jest.fn(() => true);
     const drive = new CloudDrive({
         config: config as unknown as IConfig,
         localMusic,
         getDownloadDir: () => DOWNLOAD_DIR,
+        recordDownloaded,
     });
-    return { config, drive, addFile };
+    return { config, drive, addFile, recordDownloaded };
 }
 
 function dumpConfig(config: ReturnType<typeof createFakeConfig>) {
@@ -452,6 +454,42 @@ describe('下载到本地', () => {
             state: 'done',
             transferred: 100,
             total: 100,
+        });
+    });
+
+    it('下载完成后记入下载管理（已下载库），携带离线锚点所需的文件信息', async () => {
+        mockGetDownloadUrl.mockResolvedValue('https://cdn.example/song.flac');
+        mockDownloadFile.mockImplementation(() => ({
+            jobId: 1,
+            promise: Promise.resolve({
+                statusCode: 200,
+                bytesWritten: 100,
+            }),
+        }));
+        const { drive, recordDownloaded } = createDrive();
+
+        await drive.downloadFile({
+            id: 'file-1',
+            parentId: 'root',
+            name: '夜曲.flac',
+            isFolder: false,
+            size: 100,
+            updatedAt: 0,
+        });
+
+        expect(recordDownloaded).toHaveBeenCalledWith({
+            item: expect.objectContaining({
+                platform: CLOUD_MEDIA_PLATFORM,
+                id: 'file-1',
+                title: '夜曲',
+            }),
+            file: {
+                path: `${DOWNLOAD_DIR}/夜曲.flac`,
+                extension: 'flac',
+                sizeBytes: 100,
+                completedAt: expect.any(Number),
+                resolvedQuality: 'super',
+            },
         });
     });
 
