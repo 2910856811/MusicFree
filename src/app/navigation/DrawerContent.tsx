@@ -43,6 +43,7 @@ import type { NavigationProp } from '@react-navigation/native';
 /** 抽屉能跳到的路由：正式目的地 + 无参 dev 屏，故可统一 navigate(route) */
 type DrawerRoute =
     | 'PluginManager'
+    | 'SearchPage'
     | 'OnlineMusic'
     | 'DownloadManager'
     | 'CloudDrive'
@@ -249,6 +250,11 @@ export function DrawerContent(props: DrawerContentComponentProps) {
                     </View>
 
                     {/* 曲库与传输：原首页入口，现统一收进抽屉 */}
+                    <DrawerRow
+                        icon="search"
+                        label={t('home.searchPrompt')}
+                        onPress={() => go('SearchPage')}
+                    />
                     <DrawerRow
                         icon="list-music"
                         label={t('home.cloudMusic.title')}
