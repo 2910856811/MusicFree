@@ -19,6 +19,7 @@ import { SubstrateLayer } from '@/components/layout/SubstrateLayer';
 import { SubstrateScope } from '@/components/layout/SubstrateScope';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { isDownloadSupported } from '@/core/download';
 import {
     borderWidth,
     iconSize,
@@ -42,6 +43,8 @@ import type { NavigationProp } from '@react-navigation/native';
 /** 抽屉能跳到的路由：正式目的地 + 无参 dev 屏，故可统一 navigate(route) */
 type DrawerRoute =
     | 'PluginManager'
+    | 'OnlineMusic'
+    | 'DownloadManager'
     | 'CloudDrive'
     | 'BackupRestore'
     | 'Appearance'
@@ -244,6 +247,22 @@ export function DrawerContent(props: DrawerContentComponentProps) {
                             MusicFree
                         </Text>
                     </View>
+
+                    {/* 曲库与传输：原首页入口，现统一收进抽屉 */}
+                    <DrawerRow
+                        icon="list-music"
+                        label={t('home.cloudMusic.title')}
+                        onPress={() => go('OnlineMusic')}
+                    />
+                    {isDownloadSupported ? (
+                        <DrawerRow
+                            icon="download"
+                            label={t('downloadManager.title')}
+                            onPress={() => go('DownloadManager')}
+                        />
+                    ) : null}
+
+                    <View style={styles.gap} />
 
                     {/* 配置 App：装什么源、怎么用 */}
                     <DrawerRow

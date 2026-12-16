@@ -645,6 +645,7 @@
         "toastUncaught": "出错了，可在「关于 → 错误日志」查看详情"
     },
     "home": {
+        "title": "歌曲",
         "searchPrompt": "搜索音乐",
         "playlists": {
             "local": "我的",
@@ -1587,7 +1588,7 @@
             "section": "下载",
             "dir": "下载目录",
             "dirReset": "恢复默认下载目录",
-            "dirResetHint": "改回应用私有目录",
+            "dirResetHint": "改回 Music/自动创建文件夹",
             "addToLibrary": "下载完成后加入本地音乐",
             "dirResetConfirmTitle": "恢复默认下载目录？",
             "dirResetConfirmMessage": "已下载的文件不会移动或删除。已开始的下载仍存入原目录。",

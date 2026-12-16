@@ -1,4 +1,8 @@
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import {
+    DrawerActions,
+    useFocusEffect,
+    useNavigation,
+} from '@react-navigation/native';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useCallback, useEffect } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
@@ -25,10 +29,16 @@ import {
 } from './store';
 
 /**
+ * 页面形态：home = 首页（抽屉菜单 + "歌曲"标题，无返回）；page = 独立本地音乐页（标准返回）
+ * 两者共用同一套权限门 / 扫描状态机 / 曲库视图，仅头部导航语义不同
+ */
+export type LocalMusicVariant = 'home' | 'page';
+
+/**
  * 已授权分支：AppBar 带有库更多菜单（重新扫描 / 清空库）+ 库编排
  * overflow hook 仅此挂载——未授权时不订阅 libraryAtom，省去无谓的惰性 hydrate + 全库校验/排序
  */
-function GrantedLibrary() {
+function GrantedLibrary({ variant }: { variant: LocalMusicVariant }) {
     const t = useT();
     const back = useBackAction();
     const navigation = useNavigation();
@@ -67,29 +77,39 @@ function GrantedLibrary() {
         const ticket = stash({
             musicList: [...musicList],
             itemOptionsSource: { kind: 'localLibrary' },
-            title: t('localMusic.title'),
+            title: variant === 'home' ? t('home.title') : t('localMusic.title'),
         });
         navigation.navigate('SearchInList', { ticket });
-    }, [musicList, t, navigation]);
+    }, [musicList, t, navigation, variant]);
 
-    // 扫描中不给返回箭头（取消统一走进度页按钮 / 硬件返回、均二次确认，避免 ← 绕过确认后台留扫描）
-    // 重扫态 ← 放弃重扫回列表；否则普通退页
-    const leading = scanning
-        ? undefined
-        : rescanActive
-        ? {
-              icon: 'chevron-left' as const,
-              label: t('common.back'),
-              onPress: () => setRescanRequested(false),
-          }
-        : back;
+    // 首页形态：leading 是抽屉菜单（导航器为 Drawer），与独立页的返回语义互斥
+    // 独立页扫描中不给返回箭头（取消统一走进度页按钮 / 硬件返回、均二次确认，避免 ← 绕过确认后台留扫描）
+    // 独立页重扫态 ← 放弃重扫回列表；否则普通退页
+    const leading =
+        variant === 'home'
+            ? {
+                  icon: 'menu' as const,
+                  label: t('home.a11y.openDrawer'),
+                  onPress: () =>
+                      navigation.dispatch(DrawerActions.openDrawer()),
+              }
+            : scanning
+            ? undefined
+            : rescanActive
+            ? {
+                  icon: 'chevron-left' as const,
+                  label: t('common.back'),
+                  onPress: () => setRescanRequested(false),
+              }
+            : back;
+
     // 搜索只在「全部」页给：其余 Tab 是集合列表，搜索入口在各集合详情页内
     const showSearch =
         !scanning && !rescanActive && view === 'all' && musicList.length > 0;
     return (
         <>
             <AppBar
-                title={t('localMusic.title')}
+                title={variant === 'home' ? t('home.title') : t('localMusic.title')}
                 leading={leading}
                 contentWidth={inPane ? undefined : 'list'}
                 actions={
@@ -121,12 +141,16 @@ function GrantedLibrary() {
 }
 
 /**
- * 本地音乐页：权限门 + 库编排壳
+ * 本地音乐页 / 首页共用壳：权限门 + 库编排
  * 未授权显示用途说明并跳系统设置；已授权进 GrantedLibrary
  * status 为 undefined 时正在查询权限，内容槽留空不闪任何态
  * 底部安全区由 MusicBar 独占（Screen edges 不含 bottom），避免与 MusicBar 自身 inset 叠加
  */
-export default function LocalMusicScreen() {
+export default function LocalMusicScreen({
+    variant = 'page',
+}: {
+    variant?: LocalMusicVariant;
+}) {
     const t = useT();
     const back = useBackAction();
     const navigation = useNavigation();
@@ -135,7 +159,7 @@ export default function LocalMusicScreen() {
     const setLibraryView = useSetAtom(libraryViewAtom);
     const setSelectedCollection = useSetAtom(selectedCollectionAtom);
 
-    // 离开本地音乐页时复位模块级 atom（重扫请求、Tab 选择态、分栏选中集合），避免残留到下次进入
+    // 离开页面时复位模块级 atom（重扫请求、Tab 选择态、分栏选中集合），避免残留到下次进入
     useEffect(
         () => () => {
             setRescanRequested(false);
@@ -148,12 +172,27 @@ export default function LocalMusicScreen() {
     return (
         <Screen edges={[]}>
             {status === 'granted' ? (
-                <GrantedLibrary />
+                <GrantedLibrary variant={variant} />
             ) : (
                 <>
                     <AppBar
-                        title={t('localMusic.title')}
-                        leading={back}
+                        title={
+                            variant === 'home'
+                                ? t('home.title')
+                                : t('localMusic.title')
+                        }
+                        leading={
+                            variant === 'home'
+                                ? {
+                                      icon: 'menu',
+                                      label: t('home.a11y.openDrawer'),
+                                      onPress: () =>
+                                          navigation.dispatch(
+                                              DrawerActions.openDrawer(),
+                                          ),
+                                  }
+                                : back
+                        }
                         contentWidth="list"
                     />
                     <View style={styles.content}>
@@ -161,7 +200,11 @@ export default function LocalMusicScreen() {
                             <PermissionGate
                                 requesting={requesting}
                                 onGrant={request}
-                                onDismiss={() => navigation.goBack()}
+                                onDismiss={
+                                    variant === 'home'
+                                        ? undefined
+                                        : () => navigation.goBack()
+                                }
                             />
                         )}
                     </View>

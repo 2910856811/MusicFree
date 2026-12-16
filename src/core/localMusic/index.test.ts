@@ -25,7 +25,10 @@ jest.mock('@dr.pogodin/react-native-fs', () => ({
     stat: (path: string) => mockStat(path),
     unlink: (path: string) => mockUnlink(path),
 }));
-jest.mock('@/infra/paths', () => ({ defaultDownloadDir: '/dl' }));
+jest.mock('@/infra/paths', () => ({
+    defaultDownloadDir: '/dl',
+    legacyDownloadDir: '/dl',
+}));
 
 // 下列模块在 import 期就要碰原生 / MMKV，与本组用例无关，给最小替身
 const mockSetObject = jest.fn((..._args: unknown[]) => true);

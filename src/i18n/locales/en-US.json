@@ -688,6 +688,7 @@
         "toastUncaught": "Something went wrong. See About → Error log"
     },
     "home": {
+        "title": "Songs",
         "searchPrompt": "Search music",
         "playlists": {
             "local": "Mine",
@@ -1730,7 +1731,7 @@
             "section": "Downloads",
             "dir": "Download folder",
             "dirReset": "Reset download folder",
-            "dirResetHint": "Back to the app's private folder",
+            "dirResetHint": "Back to Music/Auto-created folder",
             "addToLibrary": "Add downloads to local music",
             "dirResetConfirmTitle": "Reset download folder?",
             "dirResetConfirmMessage": "Completed files won't be moved or deleted. Downloads that have already started will finish in the original folder.",

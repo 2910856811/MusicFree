@@ -12,7 +12,7 @@
 import { exists, moveFile, readDir, stat } from '@dr.pogodin/react-native-fs';
 
 import { readTags, writeTags } from '@/infra/audioTags';
-import { defaultDownloadDir } from '@/infra/paths';
+import { defaultDownloadDir, legacyDownloadDir } from '@/infra/paths';
 import { getObject, getOrCreateMMKV, setObject } from '@/infra/storage';
 import { getMountedVolumeRoots } from '@/infra/storageVolumes';
 import {
@@ -31,7 +31,7 @@ import type { AudioTagSnapshot } from '@/infra/audioTags';
 import type { MediaRef, MusicItem } from '@/types';
 
 /** 0.x 的默认下载目录（新版不往这里写） */
-const LEGACY_DOWNLOAD_DIR = `${defaultDownloadDir}/music`;
+const LEGACY_DOWNLOAD_DIR = `${legacyDownloadDir}/music`;
 
 export interface LegacyDownloadName {
     platform: string;
@@ -295,7 +295,11 @@ async function existingLegacyFiles(
  * 卷没挂载（如放自定义下载目录的 SD 卡拔了）时拿不准，免得把那里的旧下载当成迁完
  */
 async function isReachable(path: string): Promise<boolean> {
-    if (isAtOrUnderDir(path, defaultDownloadDir)) {
+    // 旧下载在 app 私有根、新下载在公共 Music 根，两者都恒可达
+    if (
+        isAtOrUnderDir(path, legacyDownloadDir) ||
+        isAtOrUnderDir(path, defaultDownloadDir)
+    ) {
         return true;
     }
     const roots = await getMountedVolumeRoots();

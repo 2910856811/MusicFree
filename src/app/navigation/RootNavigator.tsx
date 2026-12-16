@@ -27,6 +27,7 @@ import LocalMusicScreen from '@/pages/localMusic';
 import MusicCommentsScreen from '@/pages/musicComments';
 import MusicDetailScreen from '@/pages/musicDetail';
 import MusicSelectionScreen from '@/pages/musicSelection';
+import OnlineMusicScreen from '@/pages/onlineMusic';
 import PlaylistDetailScreen from '@/pages/playlistDetail';
 import PlaylistEditorScreen from '@/pages/playlistEditor';
 import PluginAlbumDetailScreen from '@/pages/pluginAlbumDetail';
@@ -68,6 +69,10 @@ export function RootNavigator() {
             <Stack.Screen name="SearchPage" component={SearchPageScreen} />
             <Stack.Screen name="History" component={HistoryScreen} />
             <Stack.Screen name="LocalMusic" component={LocalMusicScreen} />
+            <Stack.Screen
+                name="OnlineMusic"
+                component={OnlineMusicScreen}
+            />
             <Stack.Screen name="CloudDrive" component={CloudDriveScreen} />
             <Stack.Screen
                 name="LocalCollectionDetail"

@@ -27,6 +27,7 @@ jest.mock('@/infra/audioTags', () => ({
 }));
 jest.mock('@/infra/paths', () => ({
     defaultDownloadDir: '/legacy/download',
+    legacyDownloadDir: '/legacy/download',
 }));
 /** MMKV 替身：记下完成标记 / 剩余列表与每次写入 */
 const mockKv = new Map<string, unknown>();

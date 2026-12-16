@@ -38,10 +38,10 @@ interface CloudSongEntry {
 }
 
 /**
- * 首页入口的在线音乐卡片：未登录只给连接入口；已登录展示云盘歌曲与对比结果
- * 布局与首页入口网格同一条内容列（宽屏限宽居中，手机铺满）
+ * 在线音乐内容：未登录只给连接入口；已登录展示云盘歌曲与对比结果
+ * fullPage=true 时铺满页面（由外层 PaperPane 限宽/留白），不做 5 首预览折叠
  */
-export function CloudMusicSection() {
+export function CloudMusicSection({ fullPage = false }: { fullPage?: boolean }) {
     const t = useT();
     const colors = useColors();
     const navigation = useNavigation();
@@ -252,18 +252,21 @@ export function CloudMusicSection() {
         [selecting, selectedIds, batch, startDownload, toggleSong, playSong, t],
     );
 
+    const wrapStyle = fullPage ? styles.pageWrap : styles.wrap;
+    const cardStyle = fullPage
+        ? styles.pageCard
+        : [
+              styles.card,
+              {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+              },
+          ];
+
     if (!loggedIn) {
         return (
-            <View style={styles.wrap}>
-                <View
-                    style={[
-                        styles.card,
-                        {
-                            backgroundColor: colors.surface,
-                            borderColor: colors.border,
-                        },
-                    ]}
-                >
+            <View style={wrapStyle}>
+                <View style={cardStyle}>
                     <View style={styles.headRow}>
                         <Icon name="cloud-download" color="primary" />
                         <Text size="lg" weight="bold" style={styles.flex}>
@@ -291,20 +294,13 @@ export function CloudMusicSection() {
         );
     }
 
-    const visible = expanded ? entries : entries.slice(0, PREVIEW_COUNT);
+    const visible =
+        fullPage || expanded ? entries : entries.slice(0, PREVIEW_COUNT);
     const localCount = entries.length - missing.length;
 
     return (
-        <View style={styles.wrap}>
-            <View
-                style={[
-                    styles.card,
-                    {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.border,
-                    },
-                ]}
-            >
+        <View style={wrapStyle}>
+            <View style={cardStyle}>
                 <View style={styles.headRow}>
                     <Icon name="cloud-download" color="primary" />
                     <Text size="lg" weight="bold" style={styles.flex}>
@@ -429,7 +425,7 @@ export function CloudMusicSection() {
                             )}
                         </View>
                         <View>{visible.map(renderRow)}</View>
-                        {entries.length > PREVIEW_COUNT ? (
+                        {!fullPage && entries.length > PREVIEW_COUNT ? (
                             <View style={styles.footer}>
                                 <Button
                                     size="sm"
@@ -458,6 +454,13 @@ const styles = StyleSheet.create({
         maxWidth: layout.listContentMaxWidth,
         alignSelf: 'center',
         paddingHorizontal: layout.screenGutter,
+    },
+    /** 独立页：PaperPane 已负责限宽与留白，这里只铺满 */
+    pageWrap: {
+        width: '100%',
+    },
+    pageCard: {
+        paddingBottom: space.lg,
     },
     card: {
         borderRadius: radius.lg,

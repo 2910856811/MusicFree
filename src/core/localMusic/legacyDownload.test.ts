@@ -25,6 +25,7 @@ jest.mock('@/infra/audioTags', () => ({
 }));
 jest.mock('@/infra/paths', () => ({
     defaultDownloadDir: '/legacy/download',
+    legacyDownloadDir: '/legacy/download',
 }));
 // 整批流程才用到 MMKV（见 legacyDownload.batch.test.ts）；这里只挡住 import 期的原生模块
 jest.mock('@/infra/storage', () => ({}));

@@ -17,7 +17,8 @@ export function PermissionGate({
 }: {
     requesting: boolean;
     onGrant: () => void;
-    onDismiss: () => void;
+    /** 独立页才有「暂不授权」退路；首页没有上一层，传 undefined 即不渲染 */
+    onDismiss?: () => void;
 }) {
     const t = useT();
     const colors = useColors();
@@ -53,14 +54,16 @@ export function PermissionGate({
                 >
                     {t('localMusic.permission.grant')}
                 </Button>
-                <Button
-                    variant="ghost"
-                    tone="neutral"
-                    disabled={requesting}
-                    onPress={onDismiss}
-                >
-                    {t('localMusic.permission.dismiss')}
-                </Button>
+                {onDismiss ? (
+                    <Button
+                        variant="ghost"
+                        tone="neutral"
+                        disabled={requesting}
+                        onPress={onDismiss}
+                    >
+                        {t('localMusic.permission.dismiss')}
+                    </Button>
+                ) : null}
             </View>
         </ScrollView>
     );

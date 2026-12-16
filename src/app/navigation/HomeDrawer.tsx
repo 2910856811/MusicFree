@@ -13,7 +13,7 @@ import {
     useColors,
 } from '@/design';
 import { useT } from '@/i18n';
-import HomeScreen from '@/pages/home';
+import LocalMusicScreen from '@/pages/localMusic';
 
 import { DrawerContent } from './DrawerContent';
 
@@ -35,6 +35,14 @@ const Drawer = createDrawerNavigator<HomeDrawerParamList>();
  */
 function renderDrawerContent(props: DrawerContentComponentProps) {
     return <DrawerContent {...props} />;
+}
+
+/**
+ * 首页内容 = 本地曲库页的 home 形态：菜单按钮开抽屉、标题「歌曲」，其余（权限门、
+ * 扫描状态机、全部/文件夹/专辑/艺术家、底部播放条）与独立本地音乐页完全一致
+ */
+function HomeContent() {
+    return <LocalMusicScreen variant="home" />;
 }
 
 /** Home 路由 = 左侧抽屉（front 覆盖 + scrim）包裹首页内容；仅 Home 有抽屉，其余屏无 */
@@ -72,7 +80,7 @@ export function HomeDrawer() {
             }}
             drawerContent={renderDrawerContent}
         >
-            <Drawer.Screen name="HomeContent" component={HomeScreen} />
+            <Drawer.Screen name="HomeContent" component={HomeContent} />
         </Drawer.Navigator>
     );
 }

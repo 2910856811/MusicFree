@@ -22,6 +22,7 @@ type RootStackParamList = {
     SearchPage: undefined;
     History: undefined;
     LocalMusic: undefined;
+    OnlineMusic: undefined;
     CloudDrive: undefined;
     LocalCollectionDetail: LocalCollectionDetailParams;
     DirectoryBrowser: DirectoryBrowserParams;

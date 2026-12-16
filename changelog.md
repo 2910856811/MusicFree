@@ -14,10 +14,13 @@
 - 修复云盘下载极慢：大文件改为多连接 Range 分片并发下载并合并，下载直链改用官方 UA
 - 修复分片下载的音乐播放中途中断：合并时改用分片文件真实大小并校验完整性，损坏时自动回退单连接重下
 - 本地音乐支持多选上传到云盘（自动归档到 MusicFree 文件夹）
-- 首页新增在线音乐，可对比本地并下载缺少的歌曲
+- 新增「在线音乐」独立页，可对比本地并下载缺少的歌曲（从左侧菜单进入）
 
 ### 变更
 
+- 首页改为「歌曲」列表页：与本地音乐库共用权限门与扫描状态机，去除榜单、推荐歌单、我的/收藏 Tab
+- 下载管理、在线音乐入口从首页移到左侧抽屉菜单
+- 默认下载目录改为 /storage/emulated/0/Music/自动创建文件夹（首次下载自动建目录；iOS 仍用应用私有目录）
 - 更新说明在条目左侧显示分类标签，条目间距也加大了。
 - 调整了桌面歌词卡的字号上限，歌词可以调得更大了（#750）
 
@@ -45,10 +48,13 @@
 - Fix extremely slow cloud downloads: large files now use concurrent multi-connection Range downloads and official UA
 - Fix segmented downloads that stop mid-playback: merge by real part size with integrity check and fall back to a full download when corrupted
 - Upload selected local songs to the MusicFree folder on the cloud drive
-- Add Online music to Home to compare with local music and download missing songs
+- Add a dedicated Online music page that compares cloud songs with the local library and downloads missing ones (from the side menu)
 
 ### Changed
 
+- Home is now a Songs list page sharing the local library permission and scan flow; top lists, recommendations, and the Mine/Starred tabs are gone
+- Move Download manager and Online music from Home into the side menu
+- Change the default download folder to /storage/emulated/0/Music/Auto-created folder (created on first download; iOS still uses the app-private folder)
 - Update notes show category tags on the left and leave more space between entries.
 - The desktop lyrics card now has larger font size options (#750)
 
