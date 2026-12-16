@@ -826,6 +826,7 @@
             }
         },
         "menu": {
+            "searchInLibrary": "在曲庫中搜尋",
             "clearLibrary": "清空本機音樂庫",
             "clearConfirm": {
                 "title": "清空本機音樂庫？",
@@ -1588,7 +1589,7 @@
             "section": "下載",
             "dir": "下載目錄",
             "dirReset": "恢復預設下載目錄",
-            "dirResetHint": "改回 Music/自動建立資料夾",
+            "dirResetHint": "改回 Music/MusicFree",
             "addToLibrary": "下載完成後加入本機音樂",
             "dirResetConfirmTitle": "恢復預設下載目錄？",
             "dirResetConfirmMessage": "已下載的檔案不會搬移或刪除。已開始的下載仍存入原目錄。",

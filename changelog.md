@@ -20,7 +20,9 @@
 
 - 首页改为「歌曲」列表页：与本地音乐库共用权限门与扫描状态机，去除榜单、推荐歌单、我的/收藏 Tab
 - 下载管理、在线音乐入口从首页移到左侧抽屉菜单
-- 默认下载目录改为 /storage/emulated/0/Music/自动创建文件夹（首次下载自动建目录；iOS 仍用应用私有目录）
+- 「搜索音乐」改为首页右上角图标（原库内搜索移入首页更多菜单）
+- 左侧菜单新增「专辑」「歌手」，按音乐元数据自动分类
+- 默认下载目录改为 /storage/emulated/0/Music/MusicFree（首次下载自动建目录；iOS 仍用应用私有目录）
 - 更新说明在条目左侧显示分类标签，条目间距也加大了。
 - 调整了桌面歌词卡的字号上限，歌词可以调得更大了（#750）
 
@@ -54,7 +56,9 @@
 
 - Home is now a Songs list page sharing the local library permission and scan flow; top lists, recommendations, and the Mine/Starred tabs are gone
 - Move Download manager and Online music from Home into the side menu
-- Change the default download folder to /storage/emulated/0/Music/Auto-created folder (created on first download; iOS still uses the app-private folder)
+- Move "Search music" to a Home top-bar icon (in-library search moves to the Home overflow menu)
+- Add Albums and Artists to the side menu, auto-grouped from music metadata
+- Change the default download folder to /storage/emulated/0/Music/MusicFree (created on first download; iOS still uses the app-private folder)
 - Update notes show category tags on the left and leave more space between entries.
 - The desktop lyrics card now has larger font size options (#750)
 

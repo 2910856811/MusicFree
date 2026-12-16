@@ -77,7 +77,7 @@ export interface ConfigSchema {
     /** 下载：使用移动网络下载（关则仅 Wi-Fi，移动网络下暂停等 Wi-Fi）；对齐 useCelluarNetworkPlay 的冻结拼写 Celluar */
     'basic.useCelluarNetworkDownload': boolean;
     /**
-     * 下载：落盘目录绝对路径；空串 = 默认目录（`infra/paths` 的 defaultDownloadDir，公共 Music/自动创建文件夹）
+     * 下载：落盘目录绝对路径；空串 = 默认目录（`infra/paths` 的 defaultDownloadDir，公共 Music/MusicFree）
      * 设备本地事实（换机后路径未必存在），故**不进备份白名单**
      * 有效目录由 `core/download` 解析（resolveDownloadDir），别在别处自己拼
      */

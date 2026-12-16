@@ -826,6 +826,7 @@
             }
         },
         "menu": {
+            "searchInLibrary": "在曲库中搜索",
             "clearLibrary": "清空本地音乐库",
             "clearConfirm": {
                 "title": "清空本地音乐库？",
@@ -1588,7 +1589,7 @@
             "section": "下载",
             "dir": "下载目录",
             "dirReset": "恢复默认下载目录",
-            "dirResetHint": "改回 Music/自动创建文件夹",
+            "dirResetHint": "改回 Music/MusicFree",
             "addToLibrary": "下载完成后加入本地音乐",
             "dirResetConfirmTitle": "恢复默认下载目录？",
             "dirResetConfirmMessage": "已下载的文件不会移动或删除。已开始的下载仍存入原目录。",

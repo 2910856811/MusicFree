@@ -80,6 +80,13 @@ export function LocalLibraryViews() {
         }),
     );
 
+    // 抽屉可直接切视图（专辑/歌手入口）：外部改 atom 时也要挂载目标页，否则停留空态
+    useEffect(() => {
+        setVisited(prev =>
+            prev[view] ? prev : { ...prev, [view]: true },
+        );
+    }, [view]);
+
     const selectView = useCallback(
         (next: LocalMusicView) => {
             setVisited(prev => (prev[next] ? prev : { ...prev, [next]: true }));

@@ -878,6 +878,7 @@
             }
         },
         "menu": {
+            "searchInLibrary": "Search in library",
             "clearLibrary": "Clear local library",
             "clearConfirm": {
                 "title": "Clear local music library?",
@@ -1731,7 +1732,7 @@
             "section": "Downloads",
             "dir": "Download folder",
             "dirReset": "Reset download folder",
-            "dirResetHint": "Back to Music/Auto-created folder",
+            "dirResetHint": "Back to Music/MusicFree",
             "addToLibrary": "Add downloads to local music",
             "dirResetConfirmTitle": "Reset download folder?",
             "dirResetConfirmMessage": "Completed files won't be moved or deleted. Downloads that have already started will finish in the original folder.",

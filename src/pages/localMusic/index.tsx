@@ -42,7 +42,6 @@ function GrantedLibrary({ variant }: { variant: LocalMusicVariant }) {
     const t = useT();
     const back = useBackAction();
     const navigation = useNavigation();
-    const overflow = useLibraryOverflowMenu();
     const setRescanRequested = useSetAtom(rescanRequestedAtom);
     const rescanActive = useRescanActive();
     const status = useScanStatus();
@@ -82,6 +81,16 @@ function GrantedLibrary({ variant }: { variant: LocalMusicVariant }) {
         navigation.navigate('SearchInList', { ticket });
     }, [musicList, t, navigation, variant]);
 
+    // 首页形态：右上角图标进全局搜索音乐页；库内搜索退到更多菜单，避免两个放大镜并列
+    const openGlobalSearch = useCallback(() => {
+        navigation.navigate('SearchPage');
+    }, [navigation]);
+
+    // 首页把库内搜索放进 overflow；独立本地音乐页保持原样（右上角即库内搜索）
+    const overflow = useLibraryOverflowMenu(
+        variant === 'home' ? openSearch : undefined,
+    );
+
     // 首页形态：leading 是抽屉菜单（导航器为 Drawer），与独立页的返回语义互斥
     // 独立页扫描中不给返回箭头（取消统一走进度页按钮 / 硬件返回、均二次确认，避免 ← 绕过确认后台留扫描）
     // 独立页重扫态 ← 放弃重扫回列表；否则普通退页
@@ -103,26 +112,32 @@ function GrantedLibrary({ variant }: { variant: LocalMusicVariant }) {
               }
             : back;
 
-    // 搜索只在「全部」页给：其余 Tab 是集合列表，搜索入口在各集合详情页内
-    const showSearch =
-        !scanning && !rescanActive && view === 'all' && musicList.length > 0;
+    // 首页右上角常驻「搜索音乐」小图标（进全局搜索页），与当前 Tab / 是否有库无关；
+    // 独立本地音乐页保持原逻辑：搜索只在「全部」页给，其余 Tab 的搜索在各集合详情页内
+    const searchAction =
+        variant === 'home'
+            ? {
+                  icon: 'search' as const,
+                  label: t('home.searchPrompt'),
+                  onPress: openGlobalSearch,
+              }
+            : !scanning &&
+              !rescanActive &&
+              view === 'all' &&
+              musicList.length > 0
+            ? {
+                  icon: 'search' as const,
+                  label: t('common.search'),
+                  onPress: openSearch,
+              }
+            : undefined;
     return (
         <>
             <AppBar
                 title={variant === 'home' ? t('home.title') : t('localMusic.title')}
                 leading={leading}
                 contentWidth={inPane ? undefined : 'list'}
-                actions={
-                    showSearch
-                        ? [
-                              {
-                                  icon: 'search',
-                                  label: t('common.search'),
-                                  onPress: openSearch,
-                              },
-                          ]
-                        : undefined
-                }
+                actions={searchAction ? [searchAction] : undefined}
                 overflow={scanning || rescanActive ? undefined : overflow}
             />
             {inPane ? (

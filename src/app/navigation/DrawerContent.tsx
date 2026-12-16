@@ -2,7 +2,7 @@ import {
     DrawerContentScrollView,
     type DrawerContentComponentProps,
 } from '@react-navigation/drawer';
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { useCallback, useState } from 'react';
 import {
     Platform,
@@ -32,12 +32,17 @@ import {
 import { localeAtom, LOCALE_NAMES, t, useT } from '@/i18n';
 import { appVersion } from '@/infra/device';
 import systemGates from '@/infra/systemGates';
+import {
+    libraryViewAtom,
+    selectedCollectionAtom,
+} from '@/pages/localMusic/store';
 import { useSleepTimerSummary } from '@/widgets/hooks/useSleepTimerSummary';
 import { showLanguagePicker } from '@/widgets/overlays/languagePicker';
 import { showSleepTimerPanel } from '@/widgets/overlays/SleepTimerPanel';
 
 import type { DevStackParamList } from './routes';
 import type { IconName } from '@/components/ui/icons.generated';
+import type { LocalMusicView } from '@/core/localMusic';
 import type { NavigationProp } from '@react-navigation/native';
 
 /** 抽屉能跳到的路由：正式目的地 + 无参 dev 屏，故可统一 navigate(route) */
@@ -212,12 +217,23 @@ export function DrawerContent(props: DrawerContentComponentProps) {
     const rootNav =
         props.navigation.getParent<NavigationProp<DevStackParamList>>();
     const { closeDrawer } = props.navigation;
+    const setLibraryView = useSetAtom(libraryViewAtom);
+    const setSelectedCollection = useSetAtom(selectedCollectionAtom);
     const go = useCallback(
         (route: DrawerRoute) => {
             closeDrawer();
             rootNav?.navigate(route);
         },
         [closeDrawer, rootNav],
+    );
+    // 专辑 / 歌手：本地库已按元数据自动分类，抽屉直接切到对应视图（不压新页）
+    const goLibraryView = useCallback(
+        (view: LocalMusicView) => {
+            setLibraryView(view);
+            setSelectedCollection(null);
+            closeDrawer();
+        },
+        [setLibraryView, setSelectedCollection, closeDrawer],
     );
     return (
         <View style={styles.root}>
@@ -249,12 +265,19 @@ export function DrawerContent(props: DrawerContentComponentProps) {
                         </Text>
                     </View>
 
-                    {/* 曲库与传输：原首页入口，现统一收进抽屉 */}
+                    {/* 曲库视图：按元数据自动分类，切到首页对应视图 */}
                     <DrawerRow
-                        icon="search"
-                        label={t('home.searchPrompt')}
-                        onPress={() => go('SearchPage')}
+                        icon="disc-3"
+                        label={t('localMusic.tabs.albums')}
+                        onPress={() => goLibraryView('albums')}
                     />
+                    <DrawerRow
+                        icon="user-round"
+                        label={t('localMusic.tabs.artists')}
+                        onPress={() => goLibraryView('artists')}
+                    />
+
+                    {/* 曲库与传输：原首页入口，现统一收进抽屉 */}
                     <DrawerRow
                         icon="list-music"
                         label={t('home.cloudMusic.title')}

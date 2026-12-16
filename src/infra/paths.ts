@@ -41,16 +41,16 @@ export const basePath =
         : DocumentDirectoryPath;
 
 /**
- * **默认**下载目录：公共音乐的「自动创建文件夹」（/storage/emulated/0/Music/自动创建文件夹）
- * 用户可见、卸载不删；Android 11+ 需要「所有文件访问」权限（本地音乐扫描同一道门），
- * 目录首次下载前由 `ensureWritableDir` 自动建出。iOS 上该路径不可用，回落 app 私有根下的 download/
+ * **默认**下载目录：公共音乐目录下的 `MusicFree` 子文件夹（/storage/emulated/0/Music/MusicFree）
+ * 文件夹名与云盘归档目录一致；首次下载时自动建出。用户可见、卸载不删；
+ * Android 11+ 需要「所有文件访问」权限（与本地音乐扫描同一道门）。iOS 仍用 app 私有根下的 download/
  * 用户可在设置里改到任意目录，故这只是缺省值——有效目录一律问 `core/download`
  * （`resolveDownloadDir`），别在别处拿这个常量当「下载目录」用
  */
 export const defaultDownloadDir =
     os === 'ios'
         ? `${basePath}/download`
-        : '/storage/emulated/0/Music/自动创建文件夹';
+        : '/storage/emulated/0/Music/MusicFree';
 
 /**
  * 0.x 旧版默认下载根目录（app 私有根下的 download/）
