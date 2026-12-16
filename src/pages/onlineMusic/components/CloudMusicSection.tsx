@@ -4,7 +4,7 @@
  * 下载完成写入本地库后状态自动从「缺少」变成「本地已有」。
  */
 import { useNavigation } from '@react-navigation/native';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { showToast } from '@/components/overlay';
@@ -15,7 +15,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { ListItem } from '@/components/ui/ListItem';
 import { Loading } from '@/components/ui/Loading';
 import { Text } from '@/components/ui/Text';
-import { cloudDrive } from '@/core/cloudDrive';
+import { cloudDrive, toCloudError } from '@/core/cloudDrive';
 import { useConfig } from '@/core/config';
 import { useLocalMusicList } from '@/core/localMusic';
 import { player } from '@/core/player';
@@ -23,6 +23,7 @@ import { borderWidth, layout, radius, space, useColors } from '@/design';
 import { useT } from '@/i18n';
 import { fileStemOf, toCloudMusicItem } from '@/utils/media';
 import { formatFileSize } from '@/utils/number';
+import { useCloudDownloadGuard } from '@/widgets/hooks/useCloudDownloadGuard';
 
 import { useCloudSongs } from '../hooks/useCloudSongs';
 import { buildLocalIndex, isCloudSongInLocal } from '../lib/cloudLibrary';
@@ -61,6 +62,15 @@ export function CloudMusicSection({ fullPage = false }: { fullPage?: boolean }) 
         total: number;
     } | null>(null);
     const batchRunningRef = useRef(false);
+    // 组件卸载后批量任务仍在后台跑（下载由 core 负责），但不能再 setState / 弹 toast
+    const mountedRef = useRef(true);
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+        };
+    }, []);
+    const guardDownload = useCloudDownloadGuard();
 
     const localIndex = useMemo(
         () => buildLocalIndex(localMusicList),
@@ -121,26 +131,49 @@ export function CloudMusicSection({ fullPage = false }: { fullPage?: boolean }) 
                 return;
             }
             batchRunningRef.current = true;
-            setBatch({ done: 0, total: files.length });
             const runBatch = async () => {
+                // 批量下载前先过写权限门：被拒时由 guard 引导去设置，不再往下跑
+                if (!(await guardDownload())) {
+                    return;
+                }
+                if (mountedRef.current) {
+                    setBatch({ done: 0, total: files.length });
+                }
                 let ok = 0;
-                let fail = 0;
+                const failures: { name: string; reason: string }[] = [];
                 let done = 0;
                 for (const file of files) {
                     try {
                         await cloudDrive.downloadFile(file);
                         ok += 1;
-                    } catch {
-                        fail += 1;
+                    } catch (downloadError) {
+                        failures.push({
+                            name: fileStemOf(file.name),
+                            reason: toCloudError(downloadError).message,
+                        });
                     }
                     done += 1;
-                    setBatch({ done, total: files.length });
+                    if (mountedRef.current) {
+                        setBatch({ done, total: files.length });
+                    }
                 }
-                batchRunningRef.current = false;
-                setBatch(null);
+                if (!mountedRef.current) {
+                    return;
+                }
+                const fail = failures.length;
                 if (fail > 0) {
+                    // 失败明细只列前 3 首，避免 toast 过长
+                    const shown = failures.slice(0, 3);
+                    const detail =
+                        shown
+                            .map(item => `${item.name}: ${item.reason}`)
+                            .join('; ') + (fail > shown.length ? '…' : '');
                     showToast(
-                        t('home.cloudMusic.downloadPartial', { ok, fail }),
+                        t('home.cloudMusic.downloadPartialDetail', {
+                            ok,
+                            fail,
+                            detail,
+                        }),
                         { type: 'error' },
                     );
                 } else {
@@ -150,12 +183,16 @@ export function CloudMusicSection({ fullPage = false }: { fullPage?: boolean }) 
                     );
                 }
             };
-            runBatch().catch(() => {
-                batchRunningRef.current = false;
-                setBatch(null);
-            });
+            runBatch()
+                .catch(() => undefined)
+                .finally(() => {
+                    batchRunningRef.current = false;
+                    if (mountedRef.current) {
+                        setBatch(null);
+                    }
+                });
         },
-        [t],
+        [guardDownload, t],
     );
 
     const playSong = useCallback(

@@ -6,6 +6,22 @@
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-16
+
+### 修复
+
+- 云盘下载前先检查存储写权限，未授予时引导去系统设置，不再等到写文件失败才报错
+- 修复批量下载在异常或离开页面时状态未复位、可能重复触发下载的问题
+- 批量下载失败时在提示里列出具体歌曲与原因，不再只显示失败数量
+- 降低高并发下载时的进度刷新频率，减少界面卡顿
+
+### Fixed
+
+- Check storage write permission before cloud downloads and guide the user to system settings instead of failing late
+- Fix batch download state not resetting on errors or page leave, which could allow duplicate downloads
+- Show the failed songs and reasons in the batch download toast instead of just a count
+- Throttle download progress updates to reduce UI jank under high concurrency
+
 ## [1.0.4] - 2026-12-16
 
 ### 变更

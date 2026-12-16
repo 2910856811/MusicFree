@@ -25,7 +25,7 @@ The original project is a plugin-based, customizable, ad-free free music player 
 
 - **Aliyun Drive integration**: scan-code login (no developer account needed), browse cloud folders, play online, and upload/download songs from within the app.
 - **Batch upload from local music**: enable multi-select in the local music list, then upload the selected songs in one go to the `MusicFree` folder on the cloud drive. The folder is created automatically if missing, and all uploads are archived there.
-- **Online music on Home**: Home shows your cloud songs, compares them against your local library and labels each as "In local" / "Not in local". Supports multi-select and "select missing", then one-click download of the songs you don't have locally.
+- **Online music page**: open "Online music" from the left drawer to see your cloud songs, compared against your local library and labelled "In local" / "Not in local". Supports multi-select and "select missing", then one-click download of the songs you don't have locally.
 - **Upload 403 fix**: fixes uploads to Aliyun Drive failing with HTTP 403 (OSS presigned request header conflict breaking the signature).
 
 ## Download & install

@@ -718,7 +718,7 @@
                 "one": "Downloaded {count} song",
                 "other": "Downloaded {count} songs"
             },
-            "downloadPartial": "Finished: {ok} downloaded, {fail} failed",
+            "downloadPartialDetail": "Finished: {ok} downloaded, {fail} failed ({detail})",
             "downloadNoneMissing": "Selected songs are already local",
             "expand": "Show all ({count})",
             "collapse": "Show less",
@@ -1846,6 +1846,7 @@
         "loadMore": "Load more",
         "downloadFailed": "Download failed: {reason}",
         "downloadDone": "Downloaded to local library",
+        "downloadNeedsPermission": "All-files access is required to download into the Music folder. Grant it in system settings and try again.",
         "uploadDone": "Uploaded to the MusicFree folder on the cloud drive",
         "uploadFailed": "Upload failed: {reason}",
         "createFailed": "Failed to create: {reason}",

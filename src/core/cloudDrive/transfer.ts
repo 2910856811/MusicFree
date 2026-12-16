@@ -221,6 +221,52 @@ export async function downloadFileFast(
     );
     const written = new Array<number>(partCount).fill(0);
 
+    // 32 路并发时每路都会按 progressInterval 回调，聚合频率会翻几十倍；
+    // 这里对聚合进度再做一层节流（前沿立即发 + 尾沿补一帧），避免高频刷任务状态。
+    const minEmitGap = Math.max(150, params.progressIntervalMs);
+    let lastEmitAt = 0;
+    let trailingTimer: ReturnType<typeof setTimeout> | null = null;
+    let progressStopped = false;
+    const totalWritten = (): number =>
+        written.reduce((sum, value) => sum + value, 0);
+    const stopProgress = (): void => {
+        progressStopped = true;
+        if (trailingTimer !== null) {
+            clearTimeout(trailingTimer);
+            trailingTimer = null;
+        }
+    };
+    const emitProgress = (): void => {
+        if (progressStopped) {
+            return;
+        }
+        if (trailingTimer !== null) {
+            clearTimeout(trailingTimer);
+            trailingTimer = null;
+        }
+        lastEmitAt = Date.now();
+        params.onProgress({
+            bytesWritten: totalWritten(),
+            contentLength: totalSize,
+        });
+    };
+    const scheduleProgress = (): void => {
+        if (progressStopped) {
+            return;
+        }
+        const elapsed = Date.now() - lastEmitAt;
+        if (elapsed >= minEmitGap) {
+            emitProgress();
+            return;
+        }
+        if (trailingTimer === null) {
+            trailingTimer = setTimeout(() => {
+                trailingTimer = null;
+                emitProgress();
+            }, minEmitGap - elapsed);
+        }
+    };
+
     let results: DownloadResultLike[];
     try {
         results = await Promise.all(
@@ -244,34 +290,24 @@ export async function downloadFileFast(
                         progressInterval: params.progressIntervalMs,
                         progress: res => {
                             written[i] = res.bytesWritten;
-                            params.onProgress({
-                                bytesWritten: written.reduce(
-                                    (sum, value) => sum + value,
-                                    0,
-                                ),
-                                contentLength: totalSize,
-                            });
+                            scheduleProgress();
                         },
                     });
                     promise.then(res => {
                         // 用下载完成后的真实字节数修正进度（progress 末帧可能丢失）
                         written[i] = res.bytesWritten;
-                        params.onProgress({
-                            bytesWritten: written.reduce(
-                                (sum, value) => sum + value,
-                                0,
-                            ),
-                            contentLength: totalSize,
-                        });
+                        scheduleProgress();
                         resolve(res);
                     }, reject);
                 });
             }),
         );
     } catch (error) {
+        stopProgress();
         await cleanupParts(partPaths);
         throw normalizeTransferError(error, '下载');
     }
+    stopProgress();
 
     // 任一分片失败，或服务端未返回 206 / 200（说明 Range 未按预期生效）→ 回退单连接
     const unsupported =

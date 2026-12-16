@@ -25,6 +25,7 @@ import { useT } from '@/i18n';
 import { pickFile } from '@/infra/documentPicker';
 import { uriToLocalPath } from '@/utils/media';
 import { formatFileSize } from '@/utils/number';
+import { useCloudDownloadGuard } from '@/widgets/hooks/useCloudDownloadGuard';
 import { showActionSheetPanel } from '@/widgets/overlays/ActionSheetPanel';
 import { showConfirmDialog } from '@/widgets/overlays/ConfirmDialog';
 import { showTextPromptPanel } from '@/widgets/overlays/TextPromptPanel';
@@ -55,6 +56,7 @@ export function CloudBrowser() {
     const t = useT();
     const colors = useColors();
     const navigation = useNavigation();
+    const guardDownload = useCloudDownloadGuard();
 
     const [pathStack, setPathStack] = useState<readonly FolderCrumb[]>([]);
     const top = pathStack[pathStack.length - 1];
@@ -177,6 +179,10 @@ export function CloudBrowser() {
 
     const downloadSong = useCallback(
         async (song: CloudFile) => {
+            // 先过写权限门：没权限时直接下载会在 mkdir/落盘阶段才报错，用户看不懂
+            if (!(await guardDownload())) {
+                return;
+            }
             try {
                 await cloudDrive.downloadFile(song);
                 showToast(t('cloudDrive.downloadDone'), { type: 'success' });
@@ -189,7 +195,7 @@ export function CloudBrowser() {
                 );
             }
         },
-        [t],
+        [guardDownload, t],
     );
 
     const uploadSong = useCallback(async () => {
