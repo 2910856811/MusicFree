@@ -826,7 +826,6 @@
             }
         },
         "menu": {
-            "searchInLibrary": "在曲庫中搜尋",
             "clearLibrary": "清空本機音樂庫",
             "clearConfirm": {
                 "title": "清空本機音樂庫？",

@@ -81,15 +81,13 @@ function GrantedLibrary({ variant }: { variant: LocalMusicVariant }) {
         navigation.navigate('SearchInList', { ticket });
     }, [musicList, t, navigation, variant]);
 
-    // 首页形态：右上角图标进全局搜索音乐页；库内搜索退到更多菜单，避免两个放大镜并列
+    // 首页形态：右上角图标进全局搜索音乐页
     const openGlobalSearch = useCallback(() => {
         navigation.navigate('SearchPage');
     }, [navigation]);
 
-    // 首页把库内搜索放进 overflow；独立本地音乐页保持原样（右上角即库内搜索）
-    const overflow = useLibraryOverflowMenu(
-        variant === 'home' ? openSearch : undefined,
-    );
+    // 更多菜单：重新扫描 / 清空本地音乐库
+    const overflow = useLibraryOverflowMenu();
 
     // 首页形态：leading 是抽屉菜单（导航器为 Drawer），与独立页的返回语义互斥
     // 独立页扫描中不给返回箭头（取消统一走进度页按钮 / 硬件返回、均二次确认，避免 ← 绕过确认后台留扫描）

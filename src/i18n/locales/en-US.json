@@ -878,7 +878,6 @@
             }
         },
         "menu": {
-            "searchInLibrary": "Search in library",
             "clearLibrary": "Clear local library",
             "clearConfirm": {
                 "title": "Clear local music library?",

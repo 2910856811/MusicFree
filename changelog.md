@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-16
+
+### 变更
+
+- 首页更多菜单移除「在曲库中搜索」，只保留重新扫描与清空本地音乐库
+
+### Changed
+
+- Remove "Search in library" from the Home overflow menu, keeping only rescan and clear library
+
 ## [1.0.5] - 2026-12-16
 
 ### 修复
