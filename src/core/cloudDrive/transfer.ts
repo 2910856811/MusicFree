@@ -148,9 +148,13 @@ export interface FastDownloadParams {
     onProgress: (res: { bytesWritten: number; contentLength: number }) => void;
 }
 
-/** 触发分片的最小体积与最大分片数：单连接被限速时，多连接并发可显著提速 */
-const MIN_PART_SIZE = 3 * 1024 * 1024;
-const MAX_PARTS = 6;
+/**
+ * 分片粒度与并发上限：单连接被限速时，多连接并发可显著提速。
+ * 每片 1MB、上限 32 路——3MB 歌切 3 片、9MB 歌切 9 片、32MB 无损切满 32 片。
+ * 片太小会让每片 HTTP 固定开销占比升高，片太大则小文件用不满并发；1MB 是平衡点。
+ */
+const PART_SIZE = 1024 * 1024;
+const MAX_PARTS = 32;
 
 function cleanupParts(paths: readonly string[]): Promise<void[]> {
     return Promise.all(
@@ -202,8 +206,8 @@ export async function downloadFileFast(
 ): Promise<number> {
     const { totalSize } = params;
     const partCount =
-        totalSize >= MIN_PART_SIZE
-            ? Math.min(MAX_PARTS, Math.ceil(totalSize / MIN_PART_SIZE))
+        totalSize >= PART_SIZE
+            ? Math.min(MAX_PARTS, Math.ceil(totalSize / PART_SIZE))
             : 1;
     if (partCount <= 1) {
         const result = await downloadOne(params);

@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-16
+
+### 变更
+
+- 云盘下载并发上限从 6 路提升到 32 路、分片粒度从 3MB 降到 1MB：小到几 MB 的歌曲也能多路并发，大文件下载更快（保留完整性校验与失败回退）
+
+### Changed
+
+- Raise cloud download concurrency from 6 to 32 connections and shrink part size from 3 MB to 1 MB, so even small songs download in parallel (integrity checks and fallback kept)
+
 ## [1.0.3] - 2026-12-16
 
 ### 变更

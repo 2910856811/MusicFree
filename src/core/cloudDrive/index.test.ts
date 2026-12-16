@@ -510,16 +510,17 @@ describe('下载到本地', () => {
 
     it('大文件按 Range 分片并发下载后合并，带官方 UA', async () => {
         mockGetDownloadUrl.mockResolvedValue('https://cdn.example/big.flac');
-        const size = 9 * 1024 * 1024; // 3 片（每片 3MB）
+        const size = 3 * 1024 * 1024; // 3 片（每片 1MB）
+        const partSize = 1024 * 1024;
         mockDownloadFile.mockImplementation(() => ({
             jobId: 1,
             promise: Promise.resolve({
                 statusCode: 206,
-                bytesWritten: 3 * 1024 * 1024,
+                bytesWritten: partSize,
             }),
         }));
         // 分片文件在磁盘上的真实大小（合并据此读取，而非 progress 记录）
-        mockStat.mockResolvedValue({ size: 3 * 1024 * 1024 });
+        mockStat.mockResolvedValue({ size: partSize });
         const { drive } = createDrive();
 
         const path = await drive.downloadFile({
@@ -539,9 +540,9 @@ describe('下载到本地', () => {
         );
         expect(ranges).toEqual(
             expect.arrayContaining([
-                'bytes=0-3145727',
-                'bytes=3145728-6291455',
-                'bytes=6291456-9437183',
+                'bytes=0-1048575',
+                'bytes=1048576-2097151',
+                'bytes=2097152-3145727',
             ]),
         );
         for (const call of mockDownloadFile.mock.calls) {
@@ -559,14 +560,37 @@ describe('下载到本地', () => {
         const tasks = atomStore.get(cloudTasksAtom);
         expect(tasks[0]).toMatchObject({
             state: 'done',
-            transferred: 9 * 1024 * 1024,
-            total: 9 * 1024 * 1024,
+            transferred: 3 * 1024 * 1024,
+            total: 3 * 1024 * 1024,
         });
+    });
+
+    it('超大文件分片数封顶 32 路，避免并发过多', async () => {
+        mockGetDownloadUrl.mockResolvedValue('https://cdn.example/huge.flac');
+        const size = 200 * 1024 * 1024; // 按 1MB 应切 200 片，封顶 32
+        const partSize = Math.ceil(size / 32);
+        mockDownloadFile.mockImplementation(() => ({
+            jobId: 1,
+            promise: Promise.resolve({ statusCode: 206, bytesWritten: partSize }),
+        }));
+        mockStat.mockResolvedValue({ size: partSize });
+        const { drive } = createDrive();
+
+        await drive.downloadFile({
+            id: 'file-huge',
+            parentId: 'root',
+            name: '超大.flac',
+            isFolder: false,
+            size,
+            updatedAt: 0,
+        });
+
+        expect(mockDownloadFile).toHaveBeenCalledTimes(32);
     });
 
     it('服务端忽略 Range（返回 200）时回退单连接下载', async () => {
         mockGetDownloadUrl.mockResolvedValue('https://cdn.example/big.flac');
-        const size = 9 * 1024 * 1024;
+        const size = 3 * 1024 * 1024;
         mockDownloadFile.mockImplementation(() => ({
             jobId: 1,
             promise: Promise.resolve({
@@ -593,12 +617,12 @@ describe('下载到本地', () => {
 
     it('分片合并后大小与云端不符时回退单连接，避免入库损坏文件', async () => {
         mockGetDownloadUrl.mockResolvedValue('https://cdn.example/big.flac');
-        const size = 9 * 1024 * 1024;
+        const size = 3 * 1024 * 1024;
         mockDownloadFile.mockImplementation((options: any) => ({
             jobId: 1,
             promise: Promise.resolve({
                 statusCode: options.headers.Range ? 206 : 200,
-                bytesWritten: options.headers.Range ? 3 * 1024 * 1024 : size,
+                bytesWritten: options.headers.Range ? 1024 * 1024 : size,
             }),
         }));
         // 分片磁盘大小偏小：合并后不足 9MB → 触发完整性回退
