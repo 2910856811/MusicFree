@@ -6,6 +6,7 @@ import {
     downloadFile as fsDownloadFile,
     exists,
     read as fsRead,
+    stat as fsStat,
     unlink as fsUnlink,
     uploadFiles as fsUploadFiles,
     write as fsWrite,
@@ -248,7 +249,18 @@ export async function downloadFileFast(
                             });
                         },
                     });
-                    promise.then(resolve, reject);
+                    promise.then(res => {
+                        // 用下载完成后的真实字节数修正进度（progress 末帧可能丢失）
+                        written[i] = res.bytesWritten;
+                        params.onProgress({
+                            bytesWritten: written.reduce(
+                                (sum, value) => sum + value,
+                                0,
+                            ),
+                            contentLength: totalSize,
+                        });
+                        resolve(res);
+                    }, reject);
                 });
             }),
         );
@@ -268,19 +280,39 @@ export async function downloadFileFast(
         return result.bytesWritten || totalSize;
     }
 
+    // 合并：用分片文件在磁盘上的真实大小，而不是 progress 回调记录的字节数。
+    // progress 回调按 300ms 节流且末帧可能丢失，用它当长度会截短分片 →
+    // 音频尾部数据缺失，表现为「播一会就听不了」。
+    const readChunk = 1024 * 1024;
     try {
         await fsWrite(params.targetPath, '', 0, 'base64');
         let offset = 0;
         for (let i = 0; i < partCount; i += 1) {
-            const expected =
-                Math.min((i + 1) * partSize, totalSize) - i * partSize;
-            const length = written[i] || expected;
-            if (length <= 0) {
-                continue;
+            const partPath = partPaths[i]!;
+            const realSize = (await fsStat(partPath)).size;
+            if (realSize <= 0) {
+                throw new CloudDriveError('api', '下载分片为空');
             }
-            const base64 = await fsRead(partPaths[i]!, length, 0, 'base64');
-            await fsWrite(params.targetPath, base64, offset, 'base64');
-            offset += length;
+            let readPos = 0;
+            while (readPos < realSize) {
+                const chunk = Math.min(readChunk, realSize - readPos);
+                const base64 = await fsRead(partPath, chunk, readPos, 'base64');
+                await fsWrite(
+                    params.targetPath,
+                    base64,
+                    offset + readPos,
+                    'base64',
+                );
+                readPos += chunk;
+            }
+            offset += realSize;
+        }
+        // 完整性校验：合并结果必须等于云端记录的大小，否则回退单连接重下，
+        // 避免把损坏的文件并入本地库（损坏文件往往能播开头，但很快断）。
+        if (totalSize > 0 && offset !== totalSize) {
+            await fsUnlink(params.targetPath).catch(() => undefined);
+            const result = await downloadOne(params);
+            return result.bytesWritten || totalSize;
         }
         params.onProgress({ bytesWritten: offset, contentLength: totalSize });
         return offset;

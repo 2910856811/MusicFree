@@ -3,6 +3,7 @@ import {
     exists,
     mkdir,
     read as fsRead,
+    stat as fsStat,
     unlink as fsUnlink,
     uploadFiles as fsUploadFiles,
     write as fsWrite,
@@ -39,6 +40,7 @@ jest.mock('@dr.pogodin/react-native-fs', () => ({
     mkdir: jest.fn(),
     read: jest.fn(),
     readFile: jest.fn(),
+    stat: jest.fn(),
     unlink: jest.fn(),
     uploadFiles: jest.fn(),
     downloadFile: jest.fn(),
@@ -79,6 +81,7 @@ const mockMkdir = mkdir as unknown as jest.Mock;
 const mockUploadFiles = fsUploadFiles as unknown as jest.Mock;
 const mockDownloadFile = fsDownloadFile as unknown as jest.Mock;
 const mockRead = fsRead as unknown as jest.Mock;
+const mockStat = fsStat as unknown as jest.Mock;
 const mockWrite = fsWrite as unknown as jest.Mock;
 const mockUnlink = fsUnlink as unknown as jest.Mock;
 const mockReadSlice = readSliceBase64 as unknown as jest.Mock;
@@ -154,6 +157,7 @@ beforeEach(() => {
     mockExists.mockResolvedValue(false);
     mockWrite.mockResolvedValue(undefined);
     mockRead.mockResolvedValue('QUJD');
+    mockStat.mockResolvedValue({ size: 0 });
     mockUnlink.mockResolvedValue(undefined);
     mockCreateSession.mockResolvedValue(undefined);
 });
@@ -514,6 +518,8 @@ describe('下载到本地', () => {
                 bytesWritten: 3 * 1024 * 1024,
             }),
         }));
+        // 分片文件在磁盘上的真实大小（合并据此读取，而非 progress 记录）
+        mockStat.mockResolvedValue({ size: 3 * 1024 * 1024 });
         const { drive } = createDrive();
 
         const path = await drive.downloadFile({
@@ -583,6 +589,40 @@ describe('下载到本地', () => {
         // 3 个分片失败 + 1 次单连接回退
         expect(mockDownloadFile).toHaveBeenCalledTimes(4);
         expect(mockUnlink).toHaveBeenCalledTimes(3);
+    });
+
+    it('分片合并后大小与云端不符时回退单连接，避免入库损坏文件', async () => {
+        mockGetDownloadUrl.mockResolvedValue('https://cdn.example/big.flac');
+        const size = 9 * 1024 * 1024;
+        mockDownloadFile.mockImplementation((options: any) => ({
+            jobId: 1,
+            promise: Promise.resolve({
+                statusCode: options.headers.Range ? 206 : 200,
+                bytesWritten: options.headers.Range ? 3 * 1024 * 1024 : size,
+            }),
+        }));
+        // 分片磁盘大小偏小：合并后不足 9MB → 触发完整性回退
+        mockStat.mockResolvedValue({ size: 1024 });
+        const { drive } = createDrive();
+
+        const path = await drive.downloadFile({
+            id: 'file-big',
+            parentId: 'root',
+            name: '大文件.flac',
+            isFolder: false,
+            size,
+            updatedAt: 0,
+        });
+
+        expect(path).toBe(`${DOWNLOAD_DIR}/大文件.flac`);
+        // 3 个分片 + 1 次单连接回退
+        expect(mockDownloadFile).toHaveBeenCalledTimes(4);
+        const tasks = atomStore.get(cloudTasksAtom);
+        expect(tasks[0]).toMatchObject({
+            state: 'done',
+            transferred: size,
+            total: size,
+        });
     });
 });
 
