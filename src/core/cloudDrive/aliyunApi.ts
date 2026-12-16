@@ -27,7 +27,7 @@ const PASSPORT_BASE = 'https://passport.aliyundrive.com';
 /** 登录应用名（消费端扫码登录固定值） */
 const APP_NAME = 'aliyun_drive';
 /** 模拟官方 Android 客户端的 UA / 特征头 */
-const USER_AGENT =
+export const USER_AGENT =
     'AliApp(AYSD/5.8.0) com.alicloud.databox/37029260 Channel/36176927979800@rimet_android_5.8.0 language/zh-CN /Android Mobile/Xiaomi Redmi';
 const X_CANARY = 'client=Android,app=adrive,version=v5.8.0';
 const REFERER = 'https://aliyundrive.com';

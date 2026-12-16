@@ -7,7 +7,6 @@
  */
 import {
     CachesDirectoryPath,
-    downloadFile as fsDownloadFile,
     mkdir,
     unlink as fsUnlink,
     write as fsWrite,
@@ -27,12 +26,13 @@ import {
     aliyunRecycleFile,
     aliyunRequestQrCode,
     toCloudError,
+    USER_AGENT,
 } from './aliyunApi';
 import { readSliceBase64 } from './chunkReader';
 import { patchCloudTask, putCloudTask } from './store';
 import {
     buildLocalItem,
-    normalizeTransferError,
+    downloadFileFast,
     putFileToUrl,
     sanitizeFileName,
     uniquePath,
@@ -70,6 +70,16 @@ const DOWNLOAD_PROGRESS_INTERVAL_MS = 300;
 /** 云盘直链下载 / 播放时附带的来源头（对齐官方网页端） */
 const PLAY_HEADERS: Record<string, string> = {
     Referer: 'https://www.alipan.com/',
+};
+
+/**
+ * 下载直链的请求头：在来源头基础上补官方 UA。
+ * rn-fs 的原生下载器默认用 Java/1.x，部分 CDN 会对这类 UA 的直链限速；
+ * 对齐官方客户端 UA 可避免被降级到低速通道。
+ */
+const DOWNLOAD_HEADERS: Record<string, string> = {
+    ...PLAY_HEADERS,
+    'User-Agent': USER_AGENT,
 };
 
 /** 上传固定目录名：云盘根目录下自动维护的文件夹 */
@@ -377,12 +387,13 @@ export class CloudDrive implements ICloudDrive {
                 dir,
                 sanitizeFileName(file.name),
             );
-            const { promise } = fsDownloadFile({
-                fromUrl: url,
-                toFile: targetPath,
-                headers: PLAY_HEADERS,
-                progressInterval: DOWNLOAD_PROGRESS_INTERVAL_MS,
-                progress: res => {
+            const sizeBytes = await downloadFileFast({
+                url,
+                targetPath,
+                totalSize: file.size,
+                headers: DOWNLOAD_HEADERS,
+                progressIntervalMs: DOWNLOAD_PROGRESS_INTERVAL_MS,
+                onProgress: res => {
                     patchCloudTask(taskId, {
                         transferred: res.bytesWritten,
                         total:
@@ -392,19 +403,6 @@ export class CloudDrive implements ICloudDrive {
                     });
                 },
             });
-            let result;
-            try {
-                result = await promise;
-            } catch (error) {
-                throw normalizeTransferError(error, '下载');
-            }
-            if (result.statusCode < 200 || result.statusCode >= 300) {
-                throw new CloudDriveError(
-                    'api',
-                    `下载失败（HTTP ${result.statusCode}）`,
-                );
-            }
-            const sizeBytes = result.bytesWritten || file.size;
             this.#localMusic.addFile({
                 item: buildLocalItem(targetPath, file.name),
                 path: targetPath,

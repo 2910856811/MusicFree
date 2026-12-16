@@ -2,6 +2,7 @@ import {
     downloadFile as fsDownloadFile,
     exists,
     mkdir,
+    read as fsRead,
     unlink as fsUnlink,
     uploadFiles as fsUploadFiles,
     write as fsWrite,
@@ -22,6 +23,7 @@ import {
     aliyunListFiles,
     aliyunPollQrCode,
     aliyunRequestQrCode,
+    USER_AGENT,
 } from './aliyunApi';
 import { readSliceBase64 } from './chunkReader';
 import { cloudTasksAtom } from './store';
@@ -35,6 +37,7 @@ jest.mock('@dr.pogodin/react-native-fs', () => ({
     CachesDirectoryPath: '/caches',
     exists: jest.fn(),
     mkdir: jest.fn(),
+    read: jest.fn(),
     readFile: jest.fn(),
     unlink: jest.fn(),
     uploadFiles: jest.fn(),
@@ -60,6 +63,7 @@ jest.mock('./aliyunApi', () => {
         aliyunRecycleFile: jest.fn(),
         aliyunCreateUpload: jest.fn(),
         aliyunCompleteUpload: jest.fn(),
+        USER_AGENT: 'AliApp(AYSD/5.8.0) test-ua',
         toCloudError: (error: unknown) =>
             error instanceof Err
                 ? error
@@ -74,6 +78,7 @@ const mockExists = exists as unknown as jest.Mock;
 const mockMkdir = mkdir as unknown as jest.Mock;
 const mockUploadFiles = fsUploadFiles as unknown as jest.Mock;
 const mockDownloadFile = fsDownloadFile as unknown as jest.Mock;
+const mockRead = fsRead as unknown as jest.Mock;
 const mockWrite = fsWrite as unknown as jest.Mock;
 const mockUnlink = fsUnlink as unknown as jest.Mock;
 const mockReadSlice = readSliceBase64 as unknown as jest.Mock;
@@ -148,6 +153,7 @@ beforeEach(() => {
     mockMkdir.mockResolvedValue(undefined);
     mockExists.mockResolvedValue(false);
     mockWrite.mockResolvedValue(undefined);
+    mockRead.mockResolvedValue('QUJD');
     mockUnlink.mockResolvedValue(undefined);
     mockCreateSession.mockResolvedValue(undefined);
 });
@@ -419,7 +425,10 @@ describe('下载到本地', () => {
             expect.objectContaining({
                 fromUrl: 'https://cdn.example/song.flac',
                 toFile: `${DOWNLOAD_DIR}/夜曲.flac`,
-                headers: { Referer: 'https://www.alipan.com/' },
+                headers: {
+                    Referer: 'https://www.alipan.com/',
+                    'User-Agent': USER_AGENT,
+                },
             }),
         );
         expect(addFile).toHaveBeenCalledWith({
@@ -493,6 +502,87 @@ describe('下载到本地', () => {
         expect(addFile).not.toHaveBeenCalled();
         const tasks = atomStore.get(cloudTasksAtom);
         expect(tasks[0]).toMatchObject({ state: 'failed' });
+    });
+
+    it('大文件按 Range 分片并发下载后合并，带官方 UA', async () => {
+        mockGetDownloadUrl.mockResolvedValue('https://cdn.example/big.flac');
+        const size = 9 * 1024 * 1024; // 3 片（每片 3MB）
+        mockDownloadFile.mockImplementation(() => ({
+            jobId: 1,
+            promise: Promise.resolve({
+                statusCode: 206,
+                bytesWritten: 3 * 1024 * 1024,
+            }),
+        }));
+        const { drive } = createDrive();
+
+        const path = await drive.downloadFile({
+            id: 'file-big',
+            parentId: 'root',
+            name: '大文件.flac',
+            isFolder: false,
+            size,
+            updatedAt: 0,
+        });
+
+        expect(path).toBe(`${DOWNLOAD_DIR}/大文件.flac`);
+        // 3 个 Range 请求并发，均带官方 UA
+        expect(mockDownloadFile).toHaveBeenCalledTimes(3);
+        const ranges = mockDownloadFile.mock.calls.map(
+            (call: any[]) => call[0].headers.Range,
+        );
+        expect(ranges).toEqual(
+            expect.arrayContaining([
+                'bytes=0-3145727',
+                'bytes=3145728-6291455',
+                'bytes=6291456-9437183',
+            ]),
+        );
+        for (const call of mockDownloadFile.mock.calls) {
+            expect(call[0].headers['User-Agent']).toBe(USER_AGENT);
+        }
+        // 分片内容按顺序合并到目标文件
+        expect(mockWrite).toHaveBeenCalledWith(
+            `${DOWNLOAD_DIR}/大文件.flac`,
+            'QUJD',
+            0,
+            'base64',
+        );
+        // 临时分片被清理
+        expect(mockUnlink).toHaveBeenCalledTimes(3);
+        const tasks = atomStore.get(cloudTasksAtom);
+        expect(tasks[0]).toMatchObject({
+            state: 'done',
+            transferred: 9 * 1024 * 1024,
+            total: 9 * 1024 * 1024,
+        });
+    });
+
+    it('服务端忽略 Range（返回 200）时回退单连接下载', async () => {
+        mockGetDownloadUrl.mockResolvedValue('https://cdn.example/big.flac');
+        const size = 9 * 1024 * 1024;
+        mockDownloadFile.mockImplementation(() => ({
+            jobId: 1,
+            promise: Promise.resolve({
+                statusCode: 200, // 服务端忽略 Range
+                bytesWritten: size,
+            }),
+        }));
+        const { drive } = createDrive();
+
+        const path = await drive.downloadFile({
+            id: 'file-big',
+            parentId: 'root',
+            name: '大文件.flac',
+            isFolder: false,
+            size,
+            updatedAt: 0,
+        });
+
+        expect(path).toBe(`${DOWNLOAD_DIR}/大文件.flac`);
+        // 3 个分片失败 + 1 次单连接回退
+        expect(mockDownloadFile).toHaveBeenCalledTimes(4);
+        expect(mockUnlink).toHaveBeenCalledTimes(3);
     });
 });
 

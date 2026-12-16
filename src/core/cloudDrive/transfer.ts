@@ -3,8 +3,12 @@
  * 从 index 拆出以控制单文件行数；只被 core/cloudDrive 内部使用
  */
 import {
+    downloadFile as fsDownloadFile,
     exists,
+    read as fsRead,
+    unlink as fsUnlink,
     uploadFiles as fsUploadFiles,
+    write as fsWrite,
 } from '@dr.pogodin/react-native-fs';
 import CryptoJS from 'crypto-js';
 
@@ -124,6 +128,164 @@ export async function putFileToUrl(params: {
         }
     } catch (error) {
         throw normalizeTransferError(error, '上传');
+    }
+}
+
+/** 下载结果里我们关心的字段（对齐 rn-fs 的 DownloadResult） */
+interface DownloadResultLike {
+    statusCode: number;
+    bytesWritten: number;
+}
+
+export interface FastDownloadParams {
+    url: string;
+    targetPath: string;
+    /** 云端记录的字节数；<=0 表示未知，退化为单连接 */
+    totalSize: number;
+    headers: Record<string, string>;
+    progressIntervalMs: number;
+    onProgress: (res: { bytesWritten: number; contentLength: number }) => void;
+}
+
+/** 触发分片的最小体积与最大分片数：单连接被限速时，多连接并发可显著提速 */
+const MIN_PART_SIZE = 3 * 1024 * 1024;
+const MAX_PARTS = 6;
+
+function cleanupParts(paths: readonly string[]): Promise<void[]> {
+    return Promise.all(
+        paths.map(path => fsUnlink(path).catch(() => undefined)),
+    );
+}
+
+/** 单连接下载（小文件或体积未知时使用） */
+async function downloadOne(
+    params: FastDownloadParams,
+): Promise<DownloadResultLike> {
+    const { promise } = fsDownloadFile({
+        fromUrl: params.url,
+        toFile: params.targetPath,
+        headers: params.headers,
+        progressInterval: params.progressIntervalMs,
+        progress: res => {
+            params.onProgress({
+                bytesWritten: res.bytesWritten,
+                contentLength:
+                    res.contentLength > 0
+                        ? res.contentLength
+                        : params.totalSize,
+            });
+        },
+    });
+    let result: DownloadResultLike;
+    try {
+        result = await promise;
+    } catch (error) {
+        throw normalizeTransferError(error, '下载');
+    }
+    if (result.statusCode < 200 || result.statusCode >= 300) {
+        throw normalizeTransferError({ result }, '下载');
+    }
+    return result;
+}
+
+/**
+ * 下载文件：大文件按 Range 分片并发下载后合并。
+ *
+ * 阿里云盘对第三方客户端的下载直链按「单连接」限速（常被压到极低），
+ * 多连接并发是 aliyunpan/AList 等客户端验证有效的应对方式。
+ * OSS 预签名只覆盖签名时声明的 header，额外的 Range 不会破坏签名。
+ * 若服务端忽略 Range（返回 200 而非 206）或任一分片失败，清理后回退单连接。
+ */
+export async function downloadFileFast(
+    params: FastDownloadParams,
+): Promise<number> {
+    const { totalSize } = params;
+    const partCount =
+        totalSize >= MIN_PART_SIZE
+            ? Math.min(MAX_PARTS, Math.ceil(totalSize / MIN_PART_SIZE))
+            : 1;
+    if (partCount <= 1) {
+        const result = await downloadOne(params);
+        return result.bytesWritten || totalSize;
+    }
+
+    const partSize = Math.ceil(totalSize / partCount);
+    const partPaths = Array.from(
+        { length: partCount },
+        (_, i) => `${params.targetPath}.part${i}`,
+    );
+    const written = new Array<number>(partCount).fill(0);
+
+    let results: DownloadResultLike[];
+    try {
+        results = await Promise.all(
+            Array.from({ length: partCount }, (_, i) => {
+                const start = i * partSize;
+                const end = Math.min(start + partSize, totalSize) - 1;
+                if (start > end) {
+                    return Promise.resolve<DownloadResultLike>({
+                        statusCode: 206,
+                        bytesWritten: 0,
+                    });
+                }
+                return new Promise<DownloadResultLike>((resolve, reject) => {
+                    const { promise } = fsDownloadFile({
+                        fromUrl: params.url,
+                        toFile: partPaths[i]!,
+                        headers: {
+                            ...params.headers,
+                            Range: `bytes=${start}-${end}`,
+                        },
+                        progressInterval: params.progressIntervalMs,
+                        progress: res => {
+                            written[i] = res.bytesWritten;
+                            params.onProgress({
+                                bytesWritten: written.reduce(
+                                    (sum, value) => sum + value,
+                                    0,
+                                ),
+                                contentLength: totalSize,
+                            });
+                        },
+                    });
+                    promise.then(resolve, reject);
+                });
+            }),
+        );
+    } catch (error) {
+        await cleanupParts(partPaths);
+        throw normalizeTransferError(error, '下载');
+    }
+
+    // 任一分片失败，或服务端未返回 206 / 200（说明 Range 未按预期生效）→ 回退单连接
+    const unsupported =
+        results.some(
+            result => result.statusCode < 200 || result.statusCode >= 300,
+        ) || results.some(result => result.statusCode !== 206);
+    if (unsupported) {
+        await cleanupParts(partPaths);
+        const result = await downloadOne(params);
+        return result.bytesWritten || totalSize;
+    }
+
+    try {
+        await fsWrite(params.targetPath, '', 0, 'base64');
+        let offset = 0;
+        for (let i = 0; i < partCount; i += 1) {
+            const expected =
+                Math.min((i + 1) * partSize, totalSize) - i * partSize;
+            const length = written[i] || expected;
+            if (length <= 0) {
+                continue;
+            }
+            const base64 = await fsRead(partPaths[i]!, length, 0, 'base64');
+            await fsWrite(params.targetPath, base64, offset, 'base64');
+            offset += length;
+        }
+        params.onProgress({ bytesWritten: offset, contentLength: totalSize });
+        return offset;
+    } finally {
+        await cleanupParts(partPaths);
     }
 }
 

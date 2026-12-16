@@ -10,6 +10,7 @@
 
 - 支持连接阿里云盘浏览和播放歌曲，可上传下载（扫码登录，无需开发者账号）
 - 修复阿里云盘上传失败（HTTP 403）：去除触发 OSS 签名校验失败的默认 Content-Type 请求头
+- 修复云盘下载极慢：大文件改为多连接 Range 分片并发下载并合并，下载直链改用官方 UA
 - 本地音乐支持多选上传到云盘（自动归档到 MusicFree 文件夹）
 - 首页新增在线音乐，可对比本地并下载缺少的歌曲
 
@@ -38,6 +39,7 @@
 
 - Connect Aliyun Drive to browse, play, upload, and download songs
 - Fix cloud drive upload failure (HTTP 403) caused by a default Content-Type header that broke OSS signing
+- Fix extremely slow cloud downloads: large files now use concurrent multi-connection Range downloads and official UA
 - Upload selected local songs to the MusicFree folder on the cloud drive
 - Add Online music to Home to compare with local music and download missing songs
 
