@@ -1,27 +1,12 @@
-import { stat } from '@dr.pogodin/react-native-fs';
-
 import { showToast } from '@/components/overlay';
-import { cloudDrive } from '@/core/cloudDrive';
-import { useConfig } from '@/core/config';
 import { download, isDownloadSupported } from '@/core/download';
 import { player } from '@/core/player';
 import { useT } from '@/i18n';
-import { uriToLocalPath } from '@/utils/media';
+import { useCloudUpload } from '@/widgets/hooks/useCloudUpload';
 import { showAddToPlaylistPanel } from '@/widgets/overlays/AddToPlaylistPanel';
 
 import type { BatchAction, MusicSelectionSource } from '../lib/sources';
-import type { CloudUploadInput } from '@/core/cloudDrive';
 import type { MusicItem } from '@/types';
-
-/** 本地曲目 → 裸文件路径（只认本地 file:// 音源） */
-function localPathOf(item: MusicItem): string | null {
-    const url = item.url;
-    if (typeof url !== 'string' || !url.startsWith('file://')) {
-        return null;
-    }
-    const path = uriToLocalPath(url);
-    return path === '' ? null : path;
-}
 
 /**
  * 底部批量动作集 = 公共发送类 + 来源特定动作
@@ -33,7 +18,7 @@ export function useBatchActions(
     onRemoved: (removed: readonly MusicItem[]) => void,
 ): readonly BatchAction[] {
     const t = useT();
-    const userId = useConfig('cloudDrive.aliyun.userId') ?? '';
+    const uploadToCloud = useCloudUpload();
     const failed = () =>
         showToast(t('feedback.operationFailed'), { type: 'error' });
 
@@ -99,89 +84,8 @@ export function useBatchActions(
             icon: 'import',
             label: t('musicSelection.actions.uploadToCloud'),
             execute: async items => {
-                if (userId === '') {
-                    showToast(t('musicSelection.uploadLoginRequired'), {
-                        type: 'info',
-                    });
-                    return { disposition: 'stay', applied: false };
-                }
-                const inputs: CloudUploadInput[] = [];
-                let failedCount = 0;
-                for (const item of items) {
-                    const path = localPathOf(item);
-                    if (path === null) {
-                        failedCount += 1;
-                        continue;
-                    }
-                    try {
-                        const info = await stat(path);
-                        const slash = path.lastIndexOf('/');
-                        const name = slash >= 0 ? path.slice(slash + 1) : path;
-                        if (name === '') {
-                            failedCount += 1;
-                            continue;
-                        }
-                        inputs.push({ path, name, size: info.size });
-                    } catch {
-                        failedCount += 1;
-                    }
-                }
-                if (inputs.length === 0) {
-                    showToast(t('musicSelection.uploadNoLocalFile'), {
-                        type: 'error',
-                    });
-                    return { disposition: 'stay', applied: false };
-                }
-                showToast(
-                    t('musicSelection.uploadStarted', {
-                        count: inputs.length,
-                    }),
-                    { type: 'info' },
-                );
-                // 逐个后台上传：不阻塞操作条，进度与结果由云盘任务面板 / 完成提示反馈
-                const runUpload = async () => {
-                    let ok = 0;
-                    let folderId: string;
-                    try {
-                        folderId = await cloudDrive.ensureUploadFolder();
-                    } catch {
-                        showToast(
-                            t('musicSelection.uploadPartial', {
-                                ok: 0,
-                                fail: failedCount + inputs.length,
-                            }),
-                            { type: 'error' },
-                        );
-                        return;
-                    }
-                    for (const input of inputs) {
-                        try {
-                            await cloudDrive.uploadFile(input, folderId);
-                            ok += 1;
-                        } catch {
-                            failedCount += 1;
-                        }
-                    }
-                    if (failedCount > 0) {
-                        showToast(
-                            t('musicSelection.uploadPartial', {
-                                ok,
-                                fail: failedCount,
-                            }),
-                            { type: ok === 0 ? 'error' : 'info' },
-                        );
-                    } else {
-                        showToast(
-                            t('musicSelection.uploadDone', { count: ok }),
-                            { type: 'success' },
-                        );
-                    }
-                };
-                runUpload().catch(() => {
-                    showToast(t('feedback.operationFailed'), {
-                        type: 'error',
-                    });
-                });
+                // 登录校验、本地文件解析与后台上传都收在共享 hook 里，单曲面板同源
+                await uploadToCloud(items);
                 return { disposition: 'stay', applied: false };
             },
         });

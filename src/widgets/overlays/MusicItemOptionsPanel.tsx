@@ -19,6 +19,7 @@ import { navigationRef } from '@/infra/navigation';
 import { stash } from '@/infra/stash';
 import { isLocalPlatform } from '@/utils/media';
 import { firstNonBlank } from '@/utils/text';
+import { useCloudUpload } from '@/widgets/hooks/useCloudUpload';
 import { useRequestDownload } from '@/widgets/hooks/useRequestDownload';
 import { useSleepTimerSummary } from '@/widgets/hooks/useSleepTimerSummary';
 import { showConfirmDialog } from '@/widgets/overlays/ConfirmDialog';
@@ -91,6 +92,7 @@ function MusicItemOptionsPanelView({
     const hasLocalFile = localFile !== undefined;
     const plugin = usePlugin(item.platform);
     const requestDownload = useRequestDownload();
+    const uploadToCloud = useCloudUpload();
     const supportsComment =
         plugin?.supportedMethods.has('getMusicComments') ?? false;
     const copyHint = t('musicItemOptionsPanel.a11y.copyHint');
@@ -171,6 +173,11 @@ function MusicItemOptionsPanelView({
     const startDownload = () => {
         requestDownload(item as MusicItem);
         close();
+    };
+    // 上传到云盘：仅对设备上有本地文件的歌开放（本地曲目 / 已下载副本）
+    const startUpload = () => {
+        close();
+        uploadToCloud([item]).catch(failed);
     };
     // 分享走海报面板：它是这条手势链上的下一张纸，exclusive 正好把上一张清掉
     const share = () => {
@@ -422,6 +429,14 @@ function MusicItemOptionsPanelView({
                         onPress={isDownloaded ? undefined : startDownload}
                     />
                 )}
+                {/* 上传到云盘：只有设备上有文件（本地曲目或已下载副本）才给入口 */}
+                {hasLocalFile ? (
+                    <PanelRow
+                        icon="import"
+                        label={t('musicItemOptionsPanel.actions.uploadToCloud')}
+                        onPress={startUpload}
+                    />
+                ) : null}
                 {/*
                  * 播放控制收在动作列表末尾（紧邻删除组之前）：它们是全局播放态、
                  * 不属于这首歌，排在信息与单曲动作之后才不打断逐曲的扫读动线

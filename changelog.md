@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-16
+
+### 新增
+
+- 单曲「更多」菜单新增「上传到云盘」：本地曲目与已下载歌曲可直接上传到云盘 MusicFree 文件夹
+
+### Added
+
+- Add "Upload to cloud drive" to the single-song options panel for local and downloaded songs
+
 ## [1.0.6] - 2026-12-16
 
 ### 变更
